@@ -29,7 +29,58 @@ if(Array.isArray(raw.l))for(const l0 of raw.l.slice(0,MAXL)){const l=own(l0),f=c
 const px=typeof l.px==="number"||(typeof l.px==="string"&&l.px.trim()!=="")?Number(l.px):0,u=lnk(l.u);
 out.l.push({w:l.w,f,t,d,a:dte(l.a)||d,dt:tim(l.dt),at:tim(l.at),al:str(l.al,1000),fn:str(l.fn,1000),fare:str(l.fare,1000),px:isFinite(px)&&Math.abs(px)<=1e9?px:0,bk:str(l.bk,1000),note:str(l.note,5000),u})}
 return out}
-function abs(l,end){const h=hm(end?l.at:l.dt);return day(end?l.a:l.d)*24+(h===null?(end?14:9):h)-C[end?l.t:l.f][2]}
+/* ---- places ----
+   A place key is either one of the 17 old city names (kept forever, they are in saved trips and links) or an exact airport code from js/airports.js.
+   place(key) gives {key,code,city,country,area,lat,lon,tz,cid} or null. cid names the city (city, area, country), so JFK, LGA and EWR are one city
+   and Portland, Oregon is not Portland, Maine. The index is rebuilt if the list changes length (tests push rows). */
+let PIDX=null;
+function pidx(){const n=AIRPORTS.length;if(PIDX&&PIDX.n===n)return PIDX;
+const by=new Map(),legacy=new Map(),zl=new Map(),list=[],alias=new Set(),cnt=new Map(),main=new Set(MAIN),
+fold=s=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/['\u2019`.]/g,"").replace(/[^a-z0-9]+/g," ").trim();/* accents, capitals, punctuation and extra spaces do not matter */
+for(const r of AIRPORTS){const cid=fold([r[1],r[6]||"",r[2]].join("|"));cnt.set(cid,(cnt.get(cid)||0)+1)}
+for(const r of AIRPORTS){const[code,city,country,lat,lon,tz,area,name,words]=r;
+const cid=fold([city,area||"",country].join("|")),p={key:code,code,city,country,area:area||"",name:name||"",multi:cnt.get(cid)>1,main:main.has(code),lat,lon,tz,cid},
+ka=(Object.prototype.hasOwnProperty.call(COUNTRYALIAS,country)?COUNTRYALIAS[country]:[]).map(fold),e=String(words||"").split(";").map(fold).filter(Boolean);ka.forEach(k=>alias.add(k));
+by.set(code,p);list.push({p,c:code.toLowerCase(),y:fold(city),n:fold(name||""),e,k:fold(country),ka,w:fold([city,name||"",e.join(" "),country,area||""].join(" ")).replace(/^/," ")});const z=zl.get(tz)||[0,0,zl.size];z[0]+=lon;z[1]++;zl.set(tz,z)}
+for(const k of Object.keys(LEGACY)){const b=by.get(LEGACY[k]);if(b)legacy.set(k,{...b,key:k})}
+const all=new Map([...legacy,...by]);return PIDX={n,by,legacy,all,zl,list,fold,alias}}
+const PI=()=>PIDX&&PIDX.n===AIRPORTS.length?PIDX:pidx();
+const place=key=>typeof key==="string"?PI().all.get(key)||null:null;
+const pc=key=>{const p=place(key);return p?p.code:""},cn=key=>{const p=place(key);return p?p.city:""};
+/* a place for a person to read: the city, and for an airport code the code as well (the old names stay as they were) */
+const nm=key=>{const p=place(key);return p?(/^[A-Z]{3}$/.test(key)?p.city+" ("+p.code+")":p.city):""};
+/* searchAirports(): the query is folded (capitals, accents, punctuation and extra spaces do not matter). Ranking: exact code, code start, city or airport name start,
+   country start or a country word (usa, uk, uae), then the airport's other search words, then the start of any word, then (3 or more letters only) any part
+   of a word, then any part ignoring spaces ("la guardia"). A country word like "usa" lists only that country. Inside one rank the main airport of a city comes first. */
+function searchAirports(q,limit=8){if(typeof q!=="string")return[];const I=PI();q=I.fold(q.slice(0,60));
+limit=Number.isFinite(limit)?Math.max(0,Math.min(50,Math.floor(limit))):8;if(!q||!limit)return[];
+const ns=q.replace(/ /g,""),L=ns.length,al=I.alias.has(q),T=[[],[],[],[],[],[],[],[]];
+for(const x of I.list){let t=-1;
+if(x.c===q)t=0;else if(x.c.startsWith(q))t=1;else if(x.y.startsWith(q)||(x.n&&x.n.startsWith(q)))t=2;else if(x.k.startsWith(q)||x.ka.includes(q))t=3;
+else if(!al){if(x.e.some(s=>s.startsWith(q)))t=4;else if(x.w.includes(" "+q))t=5;else if(L>=3&&x.w.includes(q))t=6;else if(L>=3&&x.w.replace(/ /g,"").includes(ns))t=7}
+if(t>=0)T[t].push(x.p)}
+return T.flatMap(a=>[...a.filter(p=>p.main),...a.filter(p=>!p.main)]).slice(0,limit)}/* ---- time zones ----
+   tzOffsetMin(tz,t): the zone's offset from UTC in minutes at the instant t (ms). One formatter per zone and one answer per zone and 15 minutes, both kept in
+   maps that only ever hold zones of the airport list (so a link cannot add entries) and are emptied when the answer map reaches OFFMAX.
+   A zone the browser rejects tries an old or new spelling, then falls back to the whole hours that fit the longitude (no daylight time is guessed). */
+const TZC=new Map(),OFFC=new Map(),OFFMAX=4096,TZALT={"Asia/Kolkata":"Asia/Calcutta","Asia/Calcutta":"Asia/Kolkata","Europe/Kiev":"Europe/Kyiv","Europe/Kyiv":"Europe/Kiev","Asia/Ho_Chi_Minh":"Asia/Saigon","Asia/Saigon":"Asia/Ho_Chi_Minh","Asia/Yangon":"Asia/Rangoon","Asia/Rangoon":"Asia/Yangon"};
+function tzFmt(tz){let f=TZC.get(tz);if(f!==undefined)return f;f=null;
+for(const z of[tz,Object.prototype.hasOwnProperty.call(TZALT,tz)?TZALT[tz]:""]){if(!z)continue;try{f=new Intl.DateTimeFormat("en-US",{timeZone:z,hourCycle:"h23",year:"numeric",month:"numeric",day:"numeric",hour:"numeric",minute:"numeric",second:"numeric"});break}catch(e){f=null}}
+TZC.set(tz,f);return f}
+function tzOffsetMin(tz,t){const z=PI().zl.get(tz);if(!z||!isFinite(t))return 0;
+const k=z[2]*3e7+Math.floor(t/9e5)+1.5e7,c=OFFC.get(k);if(c!==undefined)return c;/* one number per zone and 15 minutes (any year from 1 to 2800 fits) */
+const f=tzFmt(tz);let o=Math.round(z[0]/z[1]/15)*60;
+if(f)try{const p={};for(const x of f.formatToParts(t))p[x.type]=+x.value;o=Math.round((Date.UTC(p.year,p.month-1,p.day,p.hour%24,p.minute,p.second)-Math.floor(t/1e3)*1e3)/6e4)}catch(e){}
+if(OFFC.size>=OFFMAX)OFFC.clear();OFFC.set(k,o);return o}
+/* the offset (minutes) that turns a wall clock time into UTC. naive is the wall clock time written as if it were UTC (ms).
+   Before and after the day, the offset may differ. If only one reading of the wall clock fits, that one. In a repeated hour: the first.
+   In a skipped hour (no reading fits): the offset in effect before, which moves the time forward by the gap (02:30 becomes 03:30). */
+function offsetFor(naive,tz){const a=tzOffsetMin(tz,naive-864e5),b=tzOffsetMin(tz,naive+864e5);if(a===b)return a;
+const u1=naive-a*6e4,u2=naive-b*6e4,v1=tzOffsetMin(tz,u1)===a,v2=tzOffsetMin(tz,u2)===b;return v1&&v2?(u1<u2?a:b):v2&&!v1?b:a}
+function localToUtc(dateISO,hhmm,tz){const h=hm(hhmm),n=day(dateISO)*DAY+Math.round((h===null?0:h)*60)*6e4;return n-offsetFor(n,tz)*6e4}
+/* abs(): the flight's take off (or landing) in UTC hours. Offset hours of the place's own clock on that date; no place gives UTC. */
+function offH(l,end){const h=hm(end?l.at:l.dt),p=place(end?l.t:l.f);return p?offsetFor(Math.round((day(end?l.a:l.d)*24+(h===null?(end?14:9):h))*60)*6e4,p.tz)/60:0}
+function abs(l,end){const h=hm(end?l.at:l.dt);return day(end?l.a:l.d)*24+(h===null?(end?14:9):h)-offH(l,end)}
 function hrs(l){const d=abs(l,0);let a=abs(l,1);if(a<=d)a=d+2;return a-d}
 /* derived(): everything computed from the flight list (reference time zone, each flight's window, order, each person's legs, date range).
    S is changed in place in many places, so the cache is checked against the flights' own values every time it is asked for and
@@ -38,7 +89,7 @@ let DV=null;
 function derived(){const L=S.l,n=L.length;let D=DV;
 if(D&&D.L===L&&D.legs.length===n){let ok=true;for(let i=0;i<n;i++){const l=L[i],s=D.sig[i];if(l!==D.legs[i]||l.w!==s[0]||l.f!==s[1]||l.t!==s[2]||l.d!==s[3]||l.a!==s[4]||l.dt!==s[5]||l.at!==s[6]){ok=false;break}}if(ok)return D}
 const legs=L.slice(),sig=legs.map(l=>[l.w,l.f,l.t,l.d,l.a,l.dt,l.at]);
-let r=0;if(n){let best=day(legs[0].d);r=C[legs[0].f][2];for(const l of legs){const d=day(l.d);if(d<best){best=d;r=C[l.f][2]}}}
+let r=0;if(n){let best=day(legs[0].d);r=offH(legs[0],0);for(const l of legs){const d=day(l.d);if(d<best){best=d;r=offH(l,0)}}}
 const w=new Map();for(const l of legs){const d=abs(l,0)+r;w.set(l,[d/24,(d+hrs(l))/24])}
 const by=(a,b)=>w.get(a)[0]-w.get(b)[0],sorted=legs.slice().sort(by),no=new Map(sorted.map((l,i)=>[l,i+1]));
 const per=[0,1].map(i=>legs.filter(l=>l.w===i||l.w===2).sort(by));
@@ -58,9 +109,10 @@ function whereIn(D,i,t,h){const L=D.per[i];if(!L||!L.length)return h?{city:h}:nu
 if(h&&t<D.w.get(L[0])[0])return{city:h};
 for(const l of L){const[d,a]=D.w.get(l);if(t>=a)city=l.t;else if(t>=d)return{leg:l,p:(t-d)/(a-d)};else break}return{city}}
 function where(i,t){return whereIn(derived(),i,t,"")}
-/* home city: optional, a known city name or "" */
-const placeKey=v=>typeof v==="string"&&Object.prototype.hasOwnProperty.call(C,v)?v:"";
-const sameCity=(a,b)=>a!==""&&a===b;
+/* a place key: an old city name or an exact airport code, else "" (used for flights and for the optional home city) */
+const placeKey=v=>place(v)?v:"";
+/* the same city, not the same code: LGA, JFK and EWR are one city; the same name in another state or country is not */
+const sameCity=(a,b)=>{const p=place(a),q=place(b);return !!p&&!!q&&p.cid===q.cid};
 const homeOf=i=>placeKey(S.p[i]&&S.p[i].h);
 const whereAt=(i,t)=>whereIn(derived(),i,t,homeOf(i));
 const needsHome=i=>!homeOf(i)&&!legsOf(i).length&&legsOf(1-i).length>0;
@@ -96,6 +148,10 @@ if(!S.l.length){a2=a;b2=b;cut=noFl().cut}/* no flights: range() already holds th
 else if(b2-a2>MAXD){a2=a;b2=b;cut=true}/* never draw more than about MAXD days; event bars are clamped to what is drawn */
 return{a,b,a2,b2,cut,E0}}
 const AL={AC:"Air Canada",DL:"Delta",UA:"United",AA:"American",WN:"Southwest",B6:"JetBlue",AS:"Alaska",F9:"Frontier",NK:"Spirit",WS:"WestJet",BA:"British Airways",AF:"Air France",LH:"Lufthansa"};
+/* Airport codes that are also ordinary words or short forms in capitals (FOR, CAN, DAY, SAT, SEA, AUS, MEX ...). In pasted text such a code counts only with a clear sign:
+   in brackets, or right next to a time. Every other code in the list counts anywhere in a flight line, as before. */
+const WORDY=new Set("ACC ADD AUS BOG BUD CAN CPT DAY DEL DUB FAT FOR HAM HER IND KIN LAS LED LIT LOS MAD MAN MEX MID NAP OAK ONT PER PIT POS ROC SAN SAT SEA SIN VIE".split(" "));
+const sure=(s,i)=>/\($/.test(s.slice(Math.max(0,i-3),i))||/^\)/.test(s.slice(i+3,i+5))||/^[\s,]{0,2}\d{1,2}:\d\d/.test(s.slice(i+3,i+14))||/\d{1,2}:\d\d\s?(?:[AaPp][Mm])?[\s,]{0,2}$/.test(s.slice(Math.max(0,i-16),i));
 const MN="Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec",RMO="(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)(?![a-z])",MAXT=200000;
 /* every date in the text, in order: {index,end,d}; d is "" for an impossible date. Each word is visited once, so the time stays linear. */
 function dates(s){const out=[],tok=/(\d{4}-\d{2}-\d{2})|[a-z]+/gi,mon=new RegExp(MN,"i"),real=new RegExp("^"+RMO,"i"),next=new RegExp("(?:[^\\S\\r\\n]{1,3}|-)"+RMO,"iy");
@@ -110,7 +166,7 @@ const c=s.slice(Math.max(0,m.index-16),m.index),b=c.match(/(\d{1,2})(?:st|nd|rd|
 if(b&&m.index-c.length+b.index>=end&&!/[\w$+]$|\d[:.,\/-]$/.test(p)&&!(fl&&!/^(AM|PM|ON)$/.test(fl[1]))){yr.lastIndex=e;const y=yr.exec(s);
 if(y||m[0]!=="may"){end=tok.lastIndex=y?yr.lastIndex:e;out.push({index:m.index-c.length+b.index,end,d:mk(y&&(y[1]||"20"+y[2]),mo,+b[1])});continue}}}
 if(f){end=tok.lastIndex=mf.lastIndex;out.push({index:i,end,d:mk(f[3],mo,+f[2])})}}return out}
-function parseTxt(t,who){const byCode={};for(const[n,v]of Object.entries(C))byCode[v[3]]=n;
+function parseTxt(t,who){parseTxt.skipped=0;
 const to24=(h,m,ap)=>{h=+h;if(ap){ap=ap.toLowerCase();if((h>=1&&h<=12)||(h===0&&ap==="am"))h=h%12+(ap==="pm"?12:0);else if(!(ap==="pm"&&h>12&&h<24))return""}return String(h).padStart(2,"0")+":"+m};
 const onMo=new RegExp("^(?:[^\\S\\r\\n]{1,3}|-)"+RMO,"i");/* "ON 05 FEB" is a date, not flight ON05 */
 const F=[...t.matchAll(/\b([A-Z][A-Z0-9]|[0-9][A-Z])\s?(\d{2,4})\b/g)].filter(m=>!/^(AM|PM)$/.test(m[1])&&!(m[1]==="ON"&&onMo.test(t.slice(m.index+m[0].length,m.index+m[0].length+16)))),out=[],DS=dates(t);let di=0;
@@ -118,12 +174,12 @@ const TR=/\b(\d{1,2}):(\d{2})\s?([AaPp][Mm])?/g;
 F.forEach((m,i)=>{const st=m.index,en=i+1<F.length?F[i+1].index:t.length;let ch=t.slice(st,en);while(di<DS.length&&DS[di].index<st)di++;
 const here=[];for(let x=di;x<DS.length&&DS[x].index<en;x++)if(DS[x].end<=en)here.push(DS[x]);const t0=[...ch.matchAll(TR)];
 if(t0.length>1){const cut=here.find(x=>x.index-st>t0[1].index);if(cut)ch=ch.slice(0,cut.index-st)}
-let ap=[...ch.matchAll(/\b[A-Z]{3}\b/g)].map(x=>x[0]).filter(c=>byCode[c]);ap=ap.filter((c,j)=>c!==ap[j-1]);
-if(ap.length<2){const pos=[];for(const n of Object.keys(C)){const j=ch.toLowerCase().indexOf(n.toLowerCase());if(j>=0)pos.push([j,C[n][3]])}pos.sort((a,b)=>a[0]-b[0]);ap=pos.map(x=>x[1])}
+let ap=[...ch.matchAll(/\b[A-Z]{3}\b/g)].filter(x=>place(x[0])&&(!WORDY.has(x[0])||sure(ch,x.index))).map(x=>x[0]);ap=ap.filter((c,j)=>c!==ap[j-1]);
+if(ap.length<2){const pos=[];for(const n of Object.keys(LEGACY)){const j=ch.toLowerCase().indexOf(n.toLowerCase());if(j>=0)pos.push([j,LEGACY[n]])}pos.sort((a,b)=>a[0]-b[0]);ap=pos.map(x=>x[1])}
 const tm=[...ch.matchAll(TR)];const own=here.find(x=>!tm.length||x.index-st<tm[0].index);
 const prev=DS[di-1]&&DS[di-1].end>st?DS[di-2]:DS[di-1],d=(own||prev||{d:""}).d;/* its own date, else the last one before it */
-if(ap.length<2||tm.length<2||!dte(d))return;const px=ch.match(/\$\s?([\d,]+\.\d{2})/);
-const l={w:who,f:byCode[ap[0]],t:byCode[ap[1]],d,a:d,dt:to24(tm[0][1],tm[0][2],tm[0][3]),at:to24(tm[1][1],tm[1][2],tm[1][3]),al:AL[m[1]]||"",fn:m[1]+m[2],fare:"",px:px?parseFloat(px[1].replace(/,/g,"")):0,bk:"",note:"",u:""};
+if(tm.length<2||!dte(d))return;if(ap.length<2){parseTxt.skipped++;return}/* a dated flight with two times but no two airports we know is counted, so the import message can say so */const px=ch.match(/\$\s?([\d,]+\.\d{2})/);
+const l={w:who,f:ap[0],t:ap[1],d,a:d,dt:to24(tm[0][1],tm[0][2],tm[0][3]),at:to24(tm[1][1],tm[1][2],tm[1][3]),al:AL[m[1]]||"",fn:m[1]+m[2],fare:"",px:px?parseFloat(px[1].replace(/,/g,"")):0,bk:"",note:"",u:""};
 if(!tim(l.dt)||!tim(l.at))return;/* an impossible time (24:10, 9:75) or date (2027-99-05) skips this flight */
 if(l.f&&l.t&&l.f!==l.t){arrDate(l);out.push(l)}});return out}
 const enc=()=>btoa(unescape(encodeURIComponent(JSON.stringify(S)))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");

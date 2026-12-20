@@ -60,11 +60,29 @@ function snapshot() {
   return snap;
 }
 
+// Release 2 (T3) changed the app in exactly two ways that show up in the old snapshot. golden.json itself is NOT regenerated; the two
+// differences are written out here, so every other number and string must still match the old code exactly.
+const CODE = { Atlanta: "ATL", Montreal: "YUL", Tampa: "TPA", "New York": "JFK", Toronto: "YYZ", Chicago: "ORD", "Los Angeles": "LAX", Miami: "MIA", Boston: "BOS",
+  Dallas: "DFW", Denver: "DEN", Seattle: "SEA", "San Francisco": "SFO", Vancouver: "YVR", "Washington DC": "DCA", Houston: "IAH", "San Antonio": "SAT" };
+function withExpectedDifferences(g) {
+  const e = JSON.parse(JSON.stringify(g));
+  // 1. Pasted flights name their airports by exact code (a pasted JFK is JFK, not "New York"), so f and t are the old city's code instead of its name.
+  for (const flights of e.parse) for (const l of flights) { l.f = CODE[l.f]; l.t = CODE[l.t]; }
+  // 2. Times now come from real clock rules. The old trip is flown in April, when every city it visits (Seattle, Chicago, Miami, Denver, Los Angeles,
+  //    Toronto, New York) is on daylight time, one hour ahead of the fixed winter offsets the old code used. So for that trip only: the UTC hour of every
+  //    take off and landing (abs0, abs1) is 1 hour smaller, and the reference offset (ref, Seattle) is 1 hour larger (-8 became -7). Both move together,
+  //    so durations (hrs), the reference-clock windows (win), where each person is, days together and the share link do not change.
+  //    The sample trip (February), the new-year trip (December and January) and the trip with no flights are in standard time: no difference.
+  const o = e.trips.old;
+  o.ref += 1;
+  for (const f of o.flights) { f.abs0 -= 1; f.abs1 -= 1; }
+  return e;
+}
 function check(file, actual) {
   const p = path.join(FIX, file);
   const json = JSON.parse(JSON.stringify(actual)); // what a file would hold (NaN and undefined become null)
   if (WRITE) { fs.writeFileSync(p, JSON.stringify(json, null, 1) + "\n"); return; }
-  assert.deepStrictEqual(json, JSON.parse(fs.readFileSync(p, "utf8")));
+  assert.deepStrictEqual(json, withExpectedDifferences(JSON.parse(fs.readFileSync(p, "utf8"))));
 }
 
 test("golden: data, times, windows, share link, pasted text and dates match the old code", () => {
@@ -81,7 +99,7 @@ test("golden: the snapshot covers the date parsing and a trip with no flights", 
 });
 
 test("a js file that fails to load shows a short message and never writes to storage", { skip: SPLIT }, () => {
-  for (const f of ["js/land.js", "js/data.js", "js/core.js"]) {
+  for (const f of ["js/land.js", "js/data.js", "js/airports.js", "js/core.js"]) {
     const app = load({ omit: [f], storage: { "mitm.trips": "[]" } });
     assert.match(app.body.innerHTML, /could not load all of its files/, f);
     assert.ok(app.errors.length >= 1, f); // a later script may fail too, as in a browser
@@ -108,8 +126,8 @@ test("harness: a missing script file fails loudly, and a single-file page still 
     // single file: every js file pasted into one inline script, like the old page
     const base = path.dirname(FILE);
     let page = HTML;
-    for (const n of ["land", "data", "core"]) page = page.replace(new RegExp(`<script src="js/${n}\\.js[^"]*"></script>`), "");
-    const js = ["land", "data", "core"].map((n) => fs.readFileSync(path.join(base, "js", n + ".js"), "utf8")).join("");
+    for (const n of ["land", "data", "airports", "core"]) page = page.replace(new RegExp(`<script src="js/${n}\\.js[^"]*"></script>`), "");
+    const js = ["land", "data", "airports", "core"].map((n) => fs.readFileSync(path.join(base, "js", n + ".js"), "utf8")).join("");
     page = page.replace("<script>", () => "<script>\n" + js);
     assert.strictEqual(run(page).trim(), "4");
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }

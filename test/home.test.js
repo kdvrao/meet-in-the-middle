@@ -188,16 +188,16 @@ test("the strip highlight, the KPI and the total agree, the line shows only when
   assert.doesNotMatch(side, /Add a home city/);
   assert.match(side, /<b>4<\/b><span>days together/);
   assert.strictEqual((strip.match(/class="dc t[ "]/g) || []).length, 4);
-  assert.match(side, /<select[^>]*data-h="1"/);
-  assert.match(side, /<label[^>]*><span[^>]*>Home city for Alex<\/span><select/); // a label people can read
-  assert.match(side, /<option value="Denver" selected>Denver<\/option>/);
+  assert.match(side, /<input[^>]*id="ap-h1"[^>]*data-ap="h1"/); // the home uses the same search picker as the flight sheet
+  assert.match(side, /<label[^>]*for="ap-h1"[^>]*><span[^>]*>Home city for Alex<\/span><input/); // a label people can read
+  assert.match(side, /data-ap="h1"[^>]*value="DEN Denver"/); // an old city name shows as its airport and city
 });
 
 test("view-only trips show the home as text and have no control or prompt", () => {
   const app = load({ now: NOW });
   open(app, trip([P("Sam"), P("Alex", "Denver")], [fl(0, "Seattle", "Denver", "2027-03-01")]));
   app.exec("RO=true;T=range()[0]+1.5;sync(true)");
-  assert.doesNotMatch(app.el("scroll"), /<select/);
+  assert.doesNotMatch(app.el("scroll"), /<select|data-ap="h/);
   assert.match(app.el("scroll"), /Alex[^<]*<\/span><span[^>]*>Denver/);
   open(app, trip([P("Sam"), P("Alex")], [fl(0, "Seattle", "Denver", "2027-03-01")]));
   app.exec("drawSide()");
@@ -217,12 +217,11 @@ test("changing a home in the panel updates the map, status and strip, and is sav
   open(app, trip([P("Sam"), P("Alex")], []));
   app.exec("T=range()[0]+1.5;sync(true)");
   assert.doesNotMatch(app.el("stat"), /Denver/);
-  const t = { dataset: { h: "1" }, value: "Denver" };
-  app.fire("scroll", "change", t);
-  assert.strictEqual(app.run("S.p[1].h"), "Denver");
+  app.exec('cbPick("h1","Denver")'); // what picking a result does; a new home is stored as the airport code
+  assert.strictEqual(app.run("S.p[1].h"), "DEN");
   assert.match(app.el("stat"), /Alex<\/b> Denver/);
-  assert.match(app.el("mid"), /data-c="Denver"/);
-  app.fire("scroll", "change", { dataset: { h: "1" }, value: "<b>" });
+  assert.match(app.el("mid"), /data-c="DEN"/);
+  app.exec('setHome(1,"<b>")');
   assert.strictEqual(app.run("S.p[1].h"), "");
 });
 

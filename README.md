@@ -5,12 +5,13 @@ A small web app for planning trips between people in different cities. No server
 ## Files
 - `index.html`: the page, its styles and the screen code (anything that touches the page or storage).
 - `js/land.js`: map outline data. One very long line, so do not open it in an editor.
-- `js/data.js`: the city table and the sample trip.
+- `js/data.js`: the old city table and the sample trip.
+- `js/airports.js`: the airport list, one airport per line. To add an airport, add a line (the header of the file says how).
 - `js/core.js`: the plain logic with no page code (cleaning data, dates, times, share links, pasted bookings).
 - `test/`: the tests. `test/fixtures/` holds made-up trips used to check nothing changes.
 - `_headers`: security and no-search-engine settings, only used by some hosts (see below).
 
-The page loads the js files with a version, such as `js/core.js?v=2`. Browsers and GitHub Pages keep files for a while, so raise the number on all three script tags whenever a js file changes in a release. If a js file fails to load, the page says so instead of staying blank, and it saves nothing.
+The page loads the js files with a version, such as `js/core.js?v=2`. Browsers and GitHub Pages keep files for a while, so raise the number on all the script tags whenever a js file changes in a release. If a js file fails to load, the page says so instead of staying blank, and it saves nothing.
 
 ## What it does
 - Trips are saved in the visitor's own browser (localStorage). Nothing is uploaded anywhere.
