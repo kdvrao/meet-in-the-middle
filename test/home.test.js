@@ -122,10 +122,11 @@ test("a trip longer than 750 days counts every day together but draws only the c
   assert.strictEqual(r.total, dn("2190-01-01") - dn("2000-01-01"));
 });
 
-// the plain slow version: ask whereAt() for every day, as the first version of daysTogether did
+// the plain slow version: ask whereAt() for every day, as the first version of daysTogether did.
+// Changed in the final review (finding 2): a day is also not together when someone is in the air at its end, unless both are on the same flight (the same leg object).
 const SLOW = `(a,b)=>{const f=S.l.length?derived().full:null,lo=f?Math.min(a,f[0]):a,hi=f?Math.max(b,f[1]):b,perDay=[];let total=0;
-const end=(i,t)=>{const w=whereAt(i,t);return w?(w.city||w.leg.t):""};
-for(let d=lo;d<=hi;d++){const inV=d>=a&&d<=b,inF=f&&d>=f[0]&&d<=f[1];if(!inV&&!inF)continue;const c0=end(0,d+.9999),c1=end(1,d+.9999),together=!!S.l.length&&sameCity(c0,c1);
+const end=(i,t)=>{const w=whereAt(i,t);return w?(w.city||w.leg.t):""},air=(i,t)=>{const w=whereAt(i,t);return w&&w.leg||null};
+for(let d=lo;d<=hi;d++){const inV=d>=a&&d<=b,inF=f&&d>=f[0]&&d<=f[1];if(!inV&&!inF)continue;const c0=end(0,d+.9999),c1=end(1,d+.9999),together=!!S.l.length&&sameCity(c0,c1)&&air(0,d+.9999)===air(1,d+.9999);
 if(together&&inF)total++;if(inV)perDay.push({n:d,together,c0,c1})}return{perDay,total}}`;
 
 test("the one-pass daysTogether equals the slow day-by-day version on many random trips", () => {

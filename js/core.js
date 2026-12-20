@@ -146,7 +146,7 @@ const sameCity=(a,b)=>{const p=place(a),q=place(b);return !!p&&!!q&&p.cid===q.ci
 const homeOf=i=>placeKey(S.p[i]&&S.p[i].h);
 const whereAt=(i,t)=>whereIn(derived(),i,t,homeOf(i));
 const needsHome=i=>!homeOf(i)&&!legsOf(i).length&&legsOf(1-i).length>0;
-/* daysTogether(): the only place that counts days together. A day counts when both people end it in the same city.
+/* daysTogether(): the only place that counts days together. A day counts when both people end it in the same city and neither is in the air (or both are on the same flight).
    perDay covers the days a..b (what the strip draws); total counts the trip's own days (the whole flight range, even past the 750-day drawing limit).
    A trip with no flights has no days together. trip is the open trip S. The result is cached on everything it depends on. */
 let DTC=null;
@@ -156,10 +156,11 @@ const f=n?D.full:null,lo=f?Math.min(a,f[0]):a,hi=f?Math.max(b,f[1]):b,perDay=[];
 /* one pass: for rising t, k = flights that have taken off, q = the first flight not yet landed. The place at the end of a day is the same as whereIn() gives:
    the first flight in the air (its destination), else the last landed flight's destination, else home or the first departure city. Cost: days + flights. */
 const walk=(i,h)=>{const L=D.per[i]||[],W=L.map(l=>D.w.get(l));let k=0,q=0;
-return t=>{if(!L.length)return h;while(k<W.length&&W[k][0]<=t)k++;while(q<W.length&&W[q][1]<=t)q++;return q<k?L[q].t:k?L[k-1].t:(h||L[0].f)}};
+return t=>{if(!L.length)return[h,null];while(k<W.length&&W[k][0]<=t)k++;while(q<W.length&&W[q][1]<=t)q++;return q<k?[L[q].t,L[q]]:[k?L[k-1].t:(h||L[0].f),null]}};
 const e0=walk(0,h0),e1=walk(1,h1);
 for(let d=lo;d<=hi;d++){const inV=d>=a&&d<=b,inF=f&&d>=f[0]&&d<=f[1];if(!inV&&!inF)continue;
-const c0=e0(d+.9999),c1=e1(d+.9999),together=!!n&&sameCity(c0,c1);
+/* c0 and c1 are the cities shown (a flight in the air shows its destination); x0 and x1 are the flights in the air at the end of the day, or null */
+const[c0,x0]=e0(d+.9999),[c1,x1]=e1(d+.9999),together=!!n&&sameCity(c0,c1)&&x0===x1;/* in the air at the end of the day is not together, unless both are on the same flight */
 if(together&&inF)total++;if(inV)perDay.push({n:d,together,c0,c1})}
 const r={perDay,total};DTC={D,h0,h1,n,a,b,r};return r}
 /* range(): the days the scrubber, play and the strip cover. Longer than MAXD days is cut to the busiest MAXD-day stretch (stored flights are untouched). */
@@ -186,7 +187,12 @@ function countdownNow(today){const D=derived();if(!S.l.length||!D.full)return nu
 function initialT(today){const[a,b]=range();return S.l.length&&today>=a&&today<=b?today+.5:a+1}
 const fmtT=t=>new Date(t*DAY).toLocaleString("en",{weekday:"short",month:"short",day:"numeric",hour:"numeric",minute:"2-digit",timeZone:"UTC"});
 const iso=n=>new Date(n*DAY).toISOString().slice(0,10);
-function arrDate(l){let n=day(l.d);l.a=iso(n);while(abs(l,1)<=abs(l,0)&&n<day(l.d)+2){n++;l.a=iso(n)}}
+/* arrDate(): the arrival date from the two time zones. The day before the departure is tried first, but only for a real date line flight:
+   both times given, the take off zone at least 12 hours ahead of the landing zone, and a duration of up to 24 hours (HND 00:05 to LAX 17:05 lands the day before, in 10 hours).
+   Every other flight is as it always was: the first of the departure day, the day after, two days after that gives a positive duration. */
+function arrDate(l){const n0=day(l.d),b=iso(n0-1);l.a=iso(n0);
+if(l.dt&&l.at&&dte(b)){l.a=b;const u=abs(l,1)-abs(l,0);if(u>0&&u<=24&&offH(l,0)-offH(l,1)>=12)return;l.a=iso(n0)}
+let n=n0;while(abs(l,1)<=abs(l,0)&&n<n0+2){n++;l.a=iso(n)}}
 function span(){const D=derived(),[a,b]=range(),E0=S.ev.map(v=>({v,s0:day(v.d),e0:Math.max(day(v.d),day(v.e||v.d))})).filter(x=>isFinite(x.s0)&&isFinite(x.e0)).sort((p,q)=>p.s0-q.s0);
 let a2=Math.min(a,...E0.map(x=>x.s0)),b2=Math.max(b,...E0.map(x=>x.e0)),cut=D.cut;
 if(!S.l.length){a2=a;b2=b;cut=noFl().cut}/* no flights: range() already holds the days drawn */
@@ -283,7 +289,7 @@ found.push({flight:{w,f:fl.f,t:fl.t,d,a:d,dt:tim(dt),at:tim(at),al:AL[m[1]]||"",
 return{found,unread,more,cut}}
 /* the flight as it will be stored: arrival date from the time zones, and "+1" or "next day" from the text */
 function importFlight(l,extra){const o={...l};o.a=o.d;if(!dte(o.d))return o;
-if(o.dt&&o.at&&place(o.f)&&place(o.t))arrDate(o);const n=day(o.d)+(+extra||0);if(day(o.a)<n)o.a=iso(n);return o}
+if(o.dt&&o.at&&place(o.f)&&place(o.t))arrDate(o);const n=day(o.d)+(+extra||0);if(extra>0&&day(o.a)<n)o.a=iso(n);return o}/* a "+1" in the text decides; otherwise the zones do, and that can be the day before */
 /* what still stops a found flight from being added; [] means it is complete. why holds the reasons parseImport gave. */
 function importIssues(l,why){const w=why||{},o=[],a=place(l.f),b=place(l.t);
 if(!a)o.push(w.f||"From airport missing");if(!b)o.push(w.t||"To airport missing");if(a&&b&&a.code===b.code)o.push("From and To are the same");

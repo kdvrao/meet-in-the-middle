@@ -261,7 +261,7 @@ test("Cancel, Escape and the close button store nothing; Back to text keeps the 
 test("no pasted text is saved anywhere except the fields of the flights added", () => {
   const trip = JSON.stringify([{ id: "t1", title: "Test", data: { title: "Test", p: [], ev: [], l: [] }, updated: 1 }]);
   const app = load({ now: NOWMS, storage: { "mitm.trips": trip } });
-  app.exec(`CUR="t1";S=clean(blank());norm();openSheet(-1);ED.txt=${JSON.stringify("SECRETWORD Outbound " + TWO + " SECRETTAIL")}`);
+  app.exec(`CUR="t1";STAMP=1;S=clean(blank());norm();openSheet(-1);ED.txt=${JSON.stringify("SECRETWORD Outbound " + TWO + " SECRETTAIL")}`);
   click(app, "imp");
   click(app, "", "pvadd");
   app.exec("flush()");
