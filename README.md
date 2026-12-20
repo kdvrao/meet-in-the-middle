@@ -30,7 +30,7 @@ The live site is on GitHub Pages, served from the `main` branch. Any change on `
 - `_headers` only matters on hosts that read it, such as Cloudflare Pages or Netlify. There it adds the real header, the no-referrer rule and `X-Robots-Tag`. Upload the whole folder (including `js/`) to such a host.
 
 ## Limits to know about
-- Clearing browser data deletes saved trips. Share links double as backups.
+- Clearing browser data deletes saved trips. A share link is not a backup: only a link made with the details switch on keeps every detail.
 - Trips do not sync between devices or between partners. Each person has their own copy.
 - Share links get longer with more flights. Around 40 flights they may be too long for some chat apps.
 - Accounts, live sync and saved links need a backend, which this version does not have.

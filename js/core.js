@@ -261,8 +261,29 @@ if(!dte(l.d))o.push(w.d||"Date missing");return o}
 /* is this flight (complete) already in list: same flight number and date, or same route, date and time. Spaces and capitals in the number do not matter. */
 const fnk=s=>String(s||"").replace(/\s+/g,"").toUpperCase();
 function dupOf(l,list){const fn=fnk(l.fn),f=pc(l.f),t=pc(l.t);for(const x of list)if((fn&&fnk(x.fn)===fn&&x.d===l.d)||(f&&t&&pc(x.f)===f&&pc(x.t)===t&&x.d===l.d&&(x.dt||"")===(l.dt||"")))return true;return false}
-const enc=()=>btoa(unescape(encodeURIComponent(JSON.stringify(S)))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+const enc=(o=S)=>btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
 const dec=h=>JSON.parse(decodeURIComponent(escape(atob(h.replace(/-/g,"+").replace(/_/g,"/")))));
+/* ---- share links ----
+   shareData(): what a link carries. It is an ALLOW list: it names every field it sends and nothing else, so a field added to a trip later
+   (who paid, a currency, anything) stays out of links until someone adds it here on purpose.
+   By default a link has: title, together colour, each person's name, colour, emoji and home city, each event's name, dates and emoji, and
+   each flight's person, route, dates, times, airline and number. With includeDetails it also has each flight's fare (text), px (the price number), bk (booking), note and u (link).
+   hd:1 says "details were left out", so the shared view shows no fare tile instead of $0.00. Old links have no hd and show exactly what they always did. */
+const SHARE_FLIGHT=["w","f","t","d","a","dt","at","al","fn"],SHARE_DETAIL=["fare","px","bk","note","u"],SHARE_PERSON=["n","c","e","h"],SHARE_EVENT=["n","d","e","m"];
+const pick=(o,keys)=>{const r={};if(o&&typeof o==="object")for(const k of keys)if(Object.prototype.hasOwnProperty.call(o,k)&&o[k]!==undefined)r[k]=o[k];return r};
+function shareData(trip,includeDetails){const t=trip||{},fk=includeDetails?SHARE_FLIGHT.concat(SHARE_DETAIL):SHARE_FLIGHT;
+const out={title:t.title,tc:t.tc,p:(Array.isArray(t.p)?t.p:[]).map(p=>pick(p,SHARE_PERSON)),ev:(Array.isArray(t.ev)?t.ev:[]).map(v=>pick(v,SHARE_EVENT)),l:(Array.isArray(t.l)?t.l:[]).map(l=>pick(l,fk))};
+if(!includeDetails)out.hd=1;return out}
+const BADLINK="That link could not be opened. Ask for a new one.",MAXLINK=100000,MAXOPEN=2000000;
+/* the one place that builds a link. A trip too large for a link gives a message, never a cut-off link. */
+function makeLink(trip,includeDetails,base){const u=base+"#t="+enc(shareData(trip,includeDetails));
+return u.length>MAXLINK?{ok:false,message:includeDetails?"This trip is too large for a link with fares, booking details, notes and links. Turn off the switch or remove some flights, notes or links.":"This trip is too large for a link. Remove some flights, events or notes and try again."}:{ok:true,url:u}}
+/* the one place that reads a link from the address. Never throws. hidden is true when the link says details were left out. */
+function openHash(h){const bad={ok:false,message:BADLINK};
+try{if(typeof h!=="string"||!h.startsWith("#t="))return bad;const p=h.slice(3);if(!p||p.length>MAXOPEN||!/^[A-Za-z0-9_+\/=-]+$/.test(p))return bad;
+const raw=dec(p);if(!raw||typeof raw!=="object"||Array.isArray(raw)||!["title","p","l","ev"].some(k=>k in raw))return bad;
+const hidden=raw.hd===1,trip=clean(raw);/* a link that says details were left out cannot carry any: drop them so the view and Save a copy agree */if(hidden)trip.l.forEach(l=>{l.fare=l.bk=l.note=l.u="";l.px=0});
+return{ok:true,trip,hidden}}catch(e){return bad}}
 /* Map: the pure maths of the world map. The page only draws. Longitudes are wrapped around a centre so a trip over the date line is drawn the short way. */
 const mercY=la=>Math.log(Math.tan(Math.PI/4+Math.max(-85,Math.min(85,la))*Math.PI/360));
 /* offset in degrees of lon from lon0, in [-180,180) */

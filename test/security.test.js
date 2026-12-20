@@ -166,7 +166,9 @@ test("an old trip with missing optional fields still opens", () => {
   renderEverything(app);
   // trip with no flights or events at all
   openShared({ title: "Empty" });
-  openShared({});
+  // T7 review: openShared now reads through openHash, so a link holding only {} (no trip in it) is refused like any wrong-shape link
+  // (it used to open an empty default trip). A real old link always has at least a title, people, events or flights.
+  assert.throws(() => openShared({}));
 });
 
 test("saved trips are cleaned when opened, and opening never rewrites storage", () => {

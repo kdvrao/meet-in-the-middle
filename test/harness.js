@@ -52,6 +52,7 @@ function load(opts = {}) {
   const getEl = (id) => { if (!els.has(id)) els.set(id, makeEl()); return els.get(id); };
   const rafQ = []; // with opts.manualRaf, animation frames wait here until flushRaf() (a hidden browser tab never runs them)
   const mem = new Map(Object.entries(opts.storage || {}));
+  const replaced = []; // every address history.replaceState was given
   const writes = []; // every localStorage.setItem key, so a test can prove nothing was written
   const top = { window: {}, document: {} }; // listeners added to window and document, run by emit()
   const on = (who) => (type, fn) => { (top[who][type] = top[who][type] || []).push(fn); };
@@ -60,7 +61,7 @@ function load(opts = {}) {
     document: { getElementById: getEl, addEventListener: on("document"), visibilityState: "visible", querySelector: () => makeEl(), querySelectorAll: () => [], body },
     localStorage: { getItem: (k) => (mem.has(k) ? mem.get(k) : null), setItem: (k, v) => { writes.push(k); mem.set(k, String(v)); } },
     location: { hash: opts.hash || "", origin: "https://example.test", pathname: "/meet-in-the-middle/" },
-    history: { replaceState() {} },
+    history: { replaceState: (a, b, url) => { replaced.push(url); if (typeof url === "string" && !url.includes("#")) ctx.location.hash = ""; } }, // like a browser: a new address with no # clears the hash
     matchMedia: () => ({ matches: false }),
     requestAnimationFrame: (fn) => { if (opts.manualRaf) { rafQ.push(fn); return 0; } fn(0); return 0; },
     addEventListener: on("window"), confirm: () => true, navigator: {},
@@ -86,6 +87,7 @@ function load(opts = {}) {
     errors,
     storage: mem,
     writes,
+    replaced,
     body,
     flushRaf: () => { while (rafQ.length) rafQ.shift()(0); },
     // run code in the app's own scope (sees its const/let bindings); result is returned as plain JSON data
@@ -100,7 +102,8 @@ function load(opts = {}) {
       for (const fn of el.listeners[type] || []) fn(e);
     },
     // emit("window"|"document", type): run the listeners the page added there, e.g. pagehide
-    emit: (who, type) => { for (const fn of top[who][type] || []) fn({ type, target: ctx[who] }); },
+    // extra (optional) is merged into the event, e.g. { key: "Escape" } for a keydown
+    emit: (who, type, extra) => { for (const fn of top[who][type] || []) fn({ type, target: ctx[who], ...extra }); },
     el: (id) => getEl(id).innerHTML, // innerHTML of one element, e.g. "strip"
   };
 }
