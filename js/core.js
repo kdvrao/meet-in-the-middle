@@ -190,8 +190,10 @@ const iso=n=>new Date(n*DAY).toISOString().slice(0,10);
 /* arrDate(): the arrival date from the two time zones. The day before the departure is tried first, but only for a real date line flight:
    both times given, the take off zone at least 12 hours ahead of the landing zone, and a duration of up to 24 hours (HND 00:05 to LAX 17:05 lands the day before, in 10 hours).
    Every other flight is as it always was: the first of the departure day, the day after, two days after that gives a positive duration. */
+/* the day before is only believed if the trip could be flown: the great-circle distance over the duration is at most 1,200 km/h (a connecting journey in one row, SYD 10:00 to JFK 21:00, is 27 hours, not 3) */
+function gcKm(a,b){const r=Math.PI/180,x=Math.sin((b.lat-a.lat)*r/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin((b.lon-a.lon)*r/2)**2;return 12742*Math.asin(Math.sqrt(x))}
 function arrDate(l){const n0=day(l.d),b=iso(n0-1);l.a=iso(n0);
-if(l.dt&&l.at&&dte(b)){l.a=b;const u=abs(l,1)-abs(l,0);if(u>0&&u<=24&&offH(l,0)-offH(l,1)>=12)return;l.a=iso(n0)}
+if(l.dt&&l.at&&dte(b)){l.a=b;const u=abs(l,1)-abs(l,0),pf=place(l.f),pt=place(l.t);if(u>0&&u<=24&&offH(l,0)-offH(l,1)>=12&&pf&&pt&&gcKm(pf,pt)/u<=1200)return;l.a=iso(n0)}
 let n=n0;while(abs(l,1)<=abs(l,0)&&n<n0+2){n++;l.a=iso(n)}}
 function span(){const D=derived(),[a,b]=range(),E0=S.ev.map(v=>({v,s0:day(v.d),e0:Math.max(day(v.d),day(v.e||v.d))})).filter(x=>isFinite(x.s0)&&isFinite(x.e0)).sort((p,q)=>p.s0-q.s0);
 let a2=Math.min(a,...E0.map(x=>x.s0)),b2=Math.max(b,...E0.map(x=>x.e0)),cut=D.cut;

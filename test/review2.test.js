@@ -136,7 +136,7 @@ test("3. each trip card has one real button to open it and a separate real delet
 const two4 = (t, fixedNow = NOW) => {
   const st = { [LS]: JSON.stringify([{ id: 1, title: t.title, data: t, updated: fixedNow }, { id: 2, title: "Other made-up trip", data: trip([]), updated: 5 }]) };
   const A = load({ now: fixedNow, storage: st }), B = load({ now: fixedNow, storage: st });
-  A.exec("openTrip(1)"); B.exec("openTrip(1)");
+  A.exec("openTrip(1)"); B.exec("openTrip(1)"); A.exec('$("emo").hidden=true'); B.exec('$("emo").hidden=true'); // the real picker starts hidden; the stub''s elements start visible
   return { A, B, sync: (from, to) => to.storage.set(LS, from.storage.get(LS)) };
 };
 const stored4 = (app) => JSON.parse(app.storage.get(LS));
@@ -439,3 +439,129 @@ test("7. startRestore and restoreAdd do not return early in view-only mode: from
   assert.deepEqual(Object.fromEntries(BEHIND_IDS.map((i) => [i, app.run(`$("${i}").inert`)])), Object.fromEntries(BEHIND_IDS.map((i) => [i, true])), "behind the home screen again after the sheet closes");
 });
 const BEHIND_IDS = ["map", "dock", "side"];
+
+// ============ 8. re-review: two tabs, sheets, failed saves, leaving, long connecting journeys ============
+const fl3 = [1, 2, 3].map((n) => fl({ f: "JFK", t: "LAX", dt: "09:00", at: "12:00", al: "AA", fn: String(n) }));
+
+test("8.1 'Load the other version' closes an open flight sheet and the emoji picker, so Save or Delete cannot hit another flight", () => {
+  const { A, B, sync } = two4({ ...trip(fl3), title: "Start" });
+  B.exec(`S.l.splice(0,1);svT=1;flush()`);
+  sync(B, A);
+  A.exec(`S.title="Mine";svT=1;flush()`);
+  assert.equal(A.run('$("cf").hidden'), false);
+  A.exec(`openSheet(1);openPick("ev",0,{getBoundingClientRect:()=>({left:0,bottom:0})})`);
+  assert.equal(A.run('$("emo").hidden'), false);
+  click4(A, "load");
+  assert.equal(A.run("ED"), null, "no flight is being edited any more");
+  assert.equal(A.run('$("sheet").hidden'), true);
+  assert.equal(A.run('$("emo").hidden'), true);
+  assert.equal(A.run('$("emo").dataset.k'), undefined);
+  assert.equal(A.run("S.l.length"), 2);
+  // the same with a shorter other version: no null flight can be stored
+  const x = two4({ ...trip(fl3), title: "Start" });
+  x.B.exec(`S.l.splice(1,2);svT=1;flush()`);
+  x.sync(x.B, x.A);
+  x.A.exec(`S.title="Mine";svT=1;flush()`);
+  x.A.exec(`openSheet(2)`);
+  click4(x.A, "load");
+  assert.equal(x.A.run("ED"), null);
+});
+
+test("8.1 the quiet reload does not happen while the emoji picker is open", () => {
+  const { A, B, sync } = two4({ ...trip([]), title: "Start" });
+  A.exec('$("emo").hidden=false');
+  B.exec(`S.title="From B";svT=1;flush()`);
+  sync(B, A);
+  A.emit("window", "storage", { key: LS });
+  assert.equal(A.run("S.title"), "Start");
+});
+
+test("8.2 after a failed save, another tab's save asks instead of replacing the edit on screen", () => {
+  const { A, B, sync } = two4({ ...trip([]), title: "Start" });
+  A.exec(`globalThis.__o=localStorage.setItem;localStorage.setItem=()=>{throw new Error("full")}`);
+  A.exec(`S.title="MY EDIT";svT=1;flush()`);
+  assert.equal(A.run("SAVEFAIL"), true);
+  A.exec(`localStorage.setItem=__o`);
+  B.exec(`S.title="From B";svT=1;flush()`);
+  sync(B, A);
+  A.emit("window", "storage", { key: LS });
+  assert.equal(A.run("S.title"), "MY EDIT");
+  assert.equal(A.run('$("cf").hidden'), false);
+  // saving the edit as a copy clears the failure of the old trip, so home does not warn
+  click4(A, "copy");
+  assert.equal(A.run("SAVEFAIL"), false);
+  A.exec("showHome()");
+  assert.doesNotMatch(A.html(), /could not be saved/);
+});
+
+test("8.2 loading the other version after a failed save clears the failure; a failed copy keeps the message and the edit", () => {
+  const { A, B, sync } = two4({ ...trip([]), title: "Start" });
+  A.exec(`globalThis.__o=localStorage.setItem;localStorage.setItem=()=>{throw new Error("full")}`);
+  A.exec(`S.title="MY EDIT";svT=1;flush()`);
+  A.exec(`localStorage.setItem=__o`);
+  B.exec(`S.title="From B";svT=1;flush()`);
+  sync(B, A);
+  A.emit("window", "storage", { key: LS });
+  A.exec(`localStorage.setItem=()=>{throw new Error("full")}`);
+  click4(A, "copy");
+  assert.equal(A.run('$("cf").hidden'), false);
+  assert.equal(A.run("S.title"), "MY EDIT");
+  assert.equal(A.run("CONF"), true);
+  A.exec(`localStorage.setItem=__o`);
+  click4(A, "load");
+  assert.equal(A.run("S.title"), "From B");
+  assert.equal(A.run("SAVEFAIL"), false);
+});
+
+const shareHash = (t) => "#t=" + Buffer.from(JSON.stringify(t)).toString("base64url");
+
+test("8.3 when flush itself finds the conflict, home and a shared link stay on the trip with the message; a second press asks", () => {
+  const mk = () => {
+    const r = two4({ ...trip([]), title: "Start" });
+    r.B.exec(`S.title="From B";svT=1;flush()`);
+    r.sync(r.B, r.A);
+    r.A.exec(`S.title="Mine";svT=1;confirm=()=>{globalThis.__asked=(globalThis.__asked||0)+1;return false}`);
+    return r.A;
+  };
+  let A = mk();
+  A.exec("showHome()");
+  assert.equal(A.run("document.body.className"), "trip");
+  assert.equal(A.run('$("cf").hidden'), false);
+  assert.equal(A.run("globalThis.__asked||0"), 0);
+  A.exec("showHome()");
+  assert.equal(A.run("globalThis.__asked"), 1);
+  // opening another trip never drops the edit
+  A = mk();
+  A.exec("openTrip(2)");
+  assert.equal(A.run("CUR"), 1);
+  assert.equal(A.run("S.title"), "Mine");
+  assert.equal(A.run('$("cf").hidden'), false);
+  // a shared link: the trip stays, "Save mine as a copy" still copies this trip, and the address goes back to match the screen
+  A = mk();
+  A.ctx.location.hash = shareHash(trip([fl({})]));
+  A.exec("route()");
+  assert.equal(A.run("RO"), false);
+  assert.equal(A.run("CUR"), 1);
+  assert.equal(A.run("S.title"), "Mine");
+  assert.equal(A.run('$("cf").hidden'), false);
+  assert.equal(A.ctx.location.hash, "");
+  // and a second press (the link opened again) asks
+  A.ctx.location.hash = shareHash(trip([fl({})]));
+  A.exec("route()");
+  assert.equal(A.run("globalThis.__asked"), 1);
+  assert.equal(A.ctx.location.hash, "");
+});
+
+// ============ 9. a connecting journey entered as one row ============
+const arr9 = (f, t, dt, at) => { const app = load({ now: NOW }); return app.run(`(()=>{const l=${lit(fl({ f, t, dt, at }))};arrDate(l);return{a:l.a,h:hrs(l)}})()`); };
+
+test("9. a one row connecting journey keeps its real date; real date line flights still land the day before", () => {
+  let r = arr9("SYD", "JFK", "10:00", "21:00");
+  assert.equal(r.a, "2027-03-10");
+  assert.ok(Math.abs(r.h - 27) < 0.01, "SYD JFK " + r.h);
+  r = arr9("BKK", "LAX", "10:00", "23:00");
+  assert.equal(r.a, "2027-03-10");
+  assert.ok(Math.abs(r.h - 28) < 0.01, "BKK LAX " + r.h);
+  for (const [f, t, dt, at] of [["HND", "LAX", "00:05", "17:05"], ["HKG", "LAX", "00:05", "19:05"], ["HND", "JFK", "00:05", "22:00"], ["SIN", "SFO", "00:05", "22:00"], ["AKL", "HNL", "00:05", "22:00"]])
+    assert.equal(arr9(f, t, dt, at).a, "2027-03-09", f + t);
+});
