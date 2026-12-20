@@ -4,7 +4,7 @@ A small web app for planning trips between people in different cities. No server
 
 ## Files
 - `index.html`: the page, its styles and the screen code (anything that touches the page or storage).
-- `js/land.js`: map outline data. One very long line, so do not open it in an editor.
+- `js/land.js`: map outline data (world land). One very long line, so do not open it in an editor. Map data: Natural Earth, public domain.
 - `js/data.js`: the old city table and the sample trip.
 - `js/airports.js`: the airport list, one airport per line. To add an airport, add a line (the header of the file says how).
 - `js/core.js`: the plain logic with no page code (cleaning data, dates, times, share links, pasted bookings).

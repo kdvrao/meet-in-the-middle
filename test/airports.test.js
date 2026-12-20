@@ -316,8 +316,8 @@ test("airports beyond North America get correct positions on the current map and
   assert.doesNotThrow(() => a.exec("sync(true);for(let k=0;k<20;k++){T=range()[0]+k;sync(false)}drawMid();drawStrip();drawSide()"));
   const x = (c) => a.run(`px(${JSON.stringify(c)})`);
   for (const c of ["SYD", "LHR", "LAX", "NRT", "SIN", "New York"]) assert.ok(x(c).every(Number.isFinite), c);
-  // east is to the right and north is up on the existing projection
-  assert.ok(x("NRT")[0] > x("LHR")[0] && x("LHR")[0] > x("LAX")[0]);
+  // east is to the right and north is up. This trip crosses the date line, so the map is centered on the middle of its arc (T4): London, Tokyo, then Los Angeles on the far right
+  assert.ok(x("LHR")[0] < x("NRT")[0] && x("NRT")[0] < x("LAX")[0]);
   assert.ok(x("LHR")[1] < x("SIN")[1] && x("SIN")[1] < x("SYD")[1]);
   assert.match(a.el("mid"), /data-c="NRT"/);
   assert.match(a.el("mid"), /data-c="SYD"/);

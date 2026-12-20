@@ -142,7 +142,7 @@ body:not(.trip) :is(.side,.dock,.mc,.pill,.chip,.fcall,#showside){display:none!i
 <script src="js/core.js?v=2"></script>
 <script>
 if(typeof LAND==="undefined"||typeof C==="undefined"||typeof AIRPORTS==="undefined"||typeof clean==="undefined"){document.body.innerHTML='<p style="padding:24px">This page could not load all of its files. Please reload it. If this keeps happening, check your connection.</p>';throw new Error("script files missing")}
-let PRJ=null;
+let PRJ=null,fx=null,fy=null,LIM={X0:W/2,wd:0,wx0:-1e9,wx1:1e9,vx0:-1e9,vx1:1e9,vy0:-1e9,vy1:1e9,x0:-W*.25,x1:W*1.25,y0:-H*.25,y1:H*1.25,minW:W/10,maxW:W*1.6,lon0:0,ppd:1,land:{x0:-1e9,x1:1e9,y0:-1e9,y1:1e9}};/* LIM: how far a person can pan and zoom, set with each fit */
 const px=c=>{const p=place(c)||place("ATL");return PRJ(p.lat,p.lon)};/* the page keeps a place by its stored key (an old name or a code); place() gives where it is */
 const pinKeys=()=>[...new Set([...S.l.flatMap(l=>[l.f,l.t]),...S.p.map((p,i)=>{const w=whereAt(i,T);return w&&w.city})].map(pc).filter(Boolean))];/* one pin per airport: an old name and its code are the same pin */
 let T=0,playing=false,last=0;
@@ -150,37 +150,49 @@ const $=id=>document.getElementById(id);
 const col=w=>esc(w===2?S.tc:S.p[w].c);
 const who=w=>w===2?"Both":S.p[w].n;
 
-function bez(l,p){const[x0,y0]=px(l.f),[x1,y1]=px(l.t);const ex=x1-x0,ey=y1-y0,ln=Math.hypot(ex,ey)||1,sg=.22*ln;const cx=(x0+x1)/2-ey/ln*sg,cy=(y0+y1)/2+ex/ln*sg;
+/* the two ends of a flight on the map. When they are more than half a world apart the short way goes off one edge: the far end is moved one world over, and sh is how far the second copy (the one that comes in from the other edge) is shifted. sh is 0 for every other flight. */
+const ends=l=>{const[x0,y0]=px(l.f),[x1,y1]=px(l.t),h=LIM.wd/2,dx=x1-x0,sh=dx>h?LIM.wd:dx<-h?-LIM.wd:0;return[x0,y0,x1-sh,y1,sh]};
+const offs=l=>{const s=ends(l)[4];return s?[0,s]:[0]};
+function bez(l,p){const[x0,y0,x1,y1]=ends(l);const ex=x1-x0,ey=y1-y0,ln=Math.hypot(ex,ey)||1,sg=.22*ln;const cx=(x0+x1)/2-ey/ln*sg,cy=(y0+y1)/2+ex/ln*sg;
 const q=1-p,x=q*q*x0+2*q*p*cx+p*p*x1,y=q*q*y0+2*q*p*cy+p*p*y1;
 const dx=2*q*(cx-x0)+2*p*(x1-cx),dy=2*q*(cy-y0)+2*p*(y1-cy);return{x,y,r:Math.atan2(dy,dx)*180/Math.PI,cx,cy}}
 
-const pathD=l=>{const[x0,y0]=px(l.f),[x1,y1]=px(l.t),b=bez(l,.5);return`M${x0},${y0} Q${b.cx},${b.cy} ${x1},${y1}`};
+const pathD=(l,o=0)=>{const[x0,y0,x1,y1]=ends(l),b=bez(l,.5);return`M${x0+o},${y0} Q${b.cx+o},${b.cy} ${x1+o},${y1}`};/* o shifts the copy that comes in from the other edge */
 let LANDP="",fitKey="",baseOn=false,midDirty=true,VIEW={x:0,y:0,w:W,h:H},SEL=null,TGT=null,VEL={x:0,y:0,w:0},raf=0,lt=0,smp=[];
 const RM=matchMedia("(prefers-reduced-motion: reduce)");
 const Z=()=>VIEW.w/W;
 const prog=(l,w=win(l))=>{return Math.min(1,Math.max(0,(T-w[0])/(w[1]-w[0])))};
 function fitMap(){
 const cs=[...new Set([...S.l.flatMap(l=>[l.f,l.t]),homeOf(0),homeOf(1)].map(pc).filter(Boolean))];if(!cs.length)cs.push("ATL");
-const my=la=>Math.log(Math.tan(Math.PI/4+la*Math.PI/360)),R=Math.PI/180;
-const lo=cs.map(c=>place(c).lon),ys=cs.map(c=>my(place(c).lat));
-const mnx=Math.min(...lo),mxx=Math.max(...lo),mny=Math.min(...ys),mxy=Math.max(...ys);
+const R=Math.PI/180,B=mapBounds(cs.map(place),S.l.map(l=>[place(l.f),place(l.t)]));/* the centre depends only on the places and flights, never on the time or the view */
 const r=$("map").getBoundingClientRect(),sc=W/(r.width||W),mob=matchMedia("(max-width:820px)").matches,ul=(mob?0:404)*sc,ub=($("dock").offsetHeight+32)*sc,ut=(mob?64:76)*sc,M=60*sc;
-const sx=Math.max((mxx-mnx)*R,.25),sy=Math.max(mxy-mny,.2);
-const k=Math.min((W-ul-2*M)/sx,(H-ub-ut-2*M)/sy),cx=(mnx+mxx)/2*R,cy=(mny+mxy)/2;
-PRJ=(la,l)=>[(ul+W)/2+(l*R-cx)*k,(ut+H-ub)/2-(my(la)-cy)*k];
-const key=[k.toFixed(1),cx.toFixed(3),cy.toFixed(3),ul|0,ub|0].join();
-if(key!==fitKey){fitKey=key;VIEW={x:0,y:0,w:W,h:H};TGT=null;LANDP=LAND.map(r=>{let d="";for(let i=0;i<r.length;i+=2){const[x,y]=PRJ(r[i+1],r[i]);d+=(i?"L":"M")+x.toFixed(1)+" "+y.toFixed(1)}return d+"Z"}).join("")}}
+const sx=(B.maxX-B.minX)*R,sy=B.maxY-B.minY;
+const sp=S.l.some(l=>{const a=place(l.f),b=place(l.t);return a&&b&&Math.abs(wrapLon(a.lon,B.lon0)-wrapLon(b.lon,B.lon0))>180});/* sp: a flight that leaves by one edge and comes back by the other */
+/* the scale: fit the places, but never show less than 1 or more than 1.15 worlds across the free width (1 to 1.15 when a flight goes round the edge) */
+const fr=W-ul,kx=(fr-2*M)/sx,ky=(H-ub-ut-2*M)/sy,kmin=fr/(1.15*2*Math.PI),kmax=fr/(2*Math.PI);let k=Math.max(Math.min(kx,ky),Math.min(kmin,ky));if(sp)k=Math.min(k,kmax);
+const c0=(B.minX+B.maxX)/2,cy=(B.minY+B.maxY)/2,X0=(ul+W)/2,Y0=(ut+H-ub)/2;
+fx=d=>X0+(d-c0)*R*k;fy=la=>Y0-(mercY(la)-cy)*k;PRJ=(la,l)=>[fx(wrapLon(l,B.lon0)),fy(la)];
+const key=[k.toFixed(1),B.lon0.toFixed(3),c0.toFixed(3),cy.toFixed(3),ul|0,ub|0].join();
+if(key!==fitKey){fitKey=key;VIEW={x:0,y:0,w:W,h:H};TGT=null;
+const ppd=R*k,wd=360*ppd,maxW=Math.max(W*1.6,wd*1.05),hw=maxW/2,hh=maxW*H/W/2;/* widest view: the whole world; closest: about a city */
+const y0=Math.min(-H*.25,fy(80)),y1=Math.max(H*1.25,fy(-80));LIM={X0,wd,y0,y1,minW:W/30,maxW,lon0:B.lon0,ppd,wx0:fx(-180),wx1:fx(180),vx0:ul+16*sc,vx1:W-16*sc,vy0:ut,vy1:H-ub};
+const[a0,a1]=cxr(LIM.minW),[b0,b1]=cxr(maxW);LIM.x0=a0;LIM.x1=a1;LIM.land={x0:Math.min(a0-LIM.minW/2,b0-hw),x1:Math.max(a1+LIM.minW/2,b1+hw),y0:y0-hh,y1:y1+hh};
+LANDP=landPath(LAND,B.lon0,fx,fy,LIM.land).d}}
 
+/* how far the middle of the view may move sideways: about 0.6 of a world either side of the centre, so land is always there (it narrows as you zoom out) */
+const cxr=nw=>{const h=Math.max(W*.75,.6*LIM.wd-nw/2);return[Math.min(-W*.25,LIM.X0-h),Math.max(W*1.25,LIM.X0+h)]};
+/* a plane on a flight that is drawn in two pieces shows on whichever piece is inside the main world, so it switches once at the edge and never shows twice */
+const wrapX=x=>x<LIM.wx0?x+LIM.wd:x>=LIM.wx1?x-LIM.wd:x;
 const rb=(o,d)=>o*d*.55/(d+.55*Math.abs(o));
 function setView(nx,ny,nw,mode,keep){if(![nx,ny,nw].every(isFinite))return;if(!keep)TGT=null;
-nw=Math.min(W*1.6,Math.max(W/10,nw));const nh=nw*H/W;let cx=nx+nw/2,cy=ny+nh/2;
-const x0=-W*.25,x1=W*1.25,y0=-H*.25,y1=H*1.25;
+nw=Math.min(LIM.maxW,Math.max(LIM.minW,nw));const nh=nw*H/W;let cx=nx+nw/2,cy=ny+nh/2;
+const[x0,x1]=cxr(nw),y0=LIM.y0,y1=LIM.y1;
 if(mode===1){cx=cx<x0?x0+rb(cx-x0,W*.4):cx>x1?x1+rb(cx-x1,W*.4):cx;cy=cy<y0?y0+rb(cy-y0,H*.4):cy>y1?y1+rb(cy-y1,H*.4):cy}
 else if(mode!==2){cx=Math.min(x1,Math.max(x0,cx));cy=Math.min(y1,Math.max(y0,cy))}
 if(Math.abs(nw-VIEW.w)>1e-6)midDirty=true;VIEW={x:cx-nw/2,y:cy-nh/2,w:nw,h:nh};
 const sv=$("map").firstChild;if(sv&&sv.setAttribute)sv.setAttribute("viewBox",`${VIEW.x} ${VIEW.y} ${VIEW.w} ${VIEW.h}`);drawMap(false)}
-function glide(nx,ny,nw){nw=Math.min(W*1.6,Math.max(W/10,nw));const nh=nw*H/W;
-const cx=Math.min(W*1.25,Math.max(-W*.25,nx+nw/2)),cy=Math.min(H*1.25,Math.max(-H*.25,ny+nh/2));
+function glide(nx,ny,nw){nw=Math.min(LIM.maxW,Math.max(LIM.minW,nw));const nh=nw*H/W;
+const[gx0,gx1]=cxr(nw),cx=Math.min(gx1,Math.max(gx0,nx+nw/2)),cy=Math.min(LIM.y1,Math.max(LIM.y0,ny+nh/2));
 if(RM.matches){setView(cx-nw/2,cy-nh/2,nw);return}
 TGT={x:cx-nw/2,y:cy-nh/2,w:nw};if(!raf){lt=0;raf=requestAnimationFrame(step)}}
 function step(ts){const dt=lt?Math.min(.034,(ts-lt)/1000):.016;lt=ts;if(!TGT){raf=0;return}
@@ -190,7 +202,7 @@ if(!on){c.x=TGT.x;c.y=TGT.y;c.w=TGT.w;VEL.x=VEL.y=VEL.w=0;TGT=null}
 setView(c.x,c.y,c.w,2,true);raf=TGT?requestAnimationFrame(step):0}
 function zoomAt(cx,cy,f,imm){const r=$("map").getBoundingClientRect();if(!(r.width>0)||!isFinite(f)||!isFinite(cx+cy))return;
 const bs=imm?VIEW:(TGT||VIEW),u=(cx-r.left)/r.width,v=(cy-r.top)/r.height;
-const nw=Math.min(W*1.6,Math.max(W/10,bs.w*f)),nh=nw*H/W,px=bs.x+u*bs.w,py=bs.y+v*bs.w*H/W;
+const nw=Math.min(LIM.maxW,Math.max(LIM.minW,bs.w*f)),nh=nw*H/W,px=bs.x+u*bs.w,py=bs.y+v*bs.w*H/W;
 if(imm)setView(px-u*nw,py-v*nh,nw);else glide(px-u*nw,py-v*nh,nw)}
 function select(v){SEL=v;if(v&&v.t==="l"&&S.l[v.k]){const w=win(S.l[v.k]);if(T<w[0]-.05||T>w[1])T=w[0]-.02}midDirty=true;sync(false);drawStrip();drawSide();showChip();const r=document.querySelector(".row.sel");if(r)r.scrollIntoView({block:"nearest",behavior:RM.matches?"auto":"smooth"})}
 function _unused(v){SEL=v;midDirty=true;drawMap(false);hud();drawCards();const h=$("hud");h.classList.remove("in");void h.offsetWidth;h.classList.add("in")}
@@ -201,16 +213,29 @@ return `<g transform="translate(${x-hw} ${y}) scale(${z})"><rect width="${w}" he
 function drawMid(){const z=Z(),sel=SEL&&SEL.t==="l"?S.l[SEL.k]:null,live=new Set();
 S.p.forEach((p,i)=>{const w=whereAt(i,T);if(w&&w.leg)live.add(w.leg)});
 const obs=[],hit=(a,b)=>a.x0<b.x1+5*z&&a.x1+5*z>b.x0&&a.y0<b.y1+5*z&&a.y1+5*z>b.y0;let s="",sc="";
-pinKeys().forEach(c=>{const[x,y]=px(c),cy=place(c).city,here=S.p.map((p,i)=>i).filter(i=>{const w=whereAt(i,T);return w&&pc(w.city)===c}),w=50+cy.length*6.3+(here.length?here.length*22+4:0),on=SEL&&SEL.t==="c"&&pc(SEL.c)===c;
-obs.push({x0:x-w/2*z,x1:x+w/2*z,y0:y-8*z,y1:y+36*z});
-sc+=`<g data-c="${esc(c)}" transform="translate(${x} ${y}) scale(${z})" style="cursor:pointer"><rect x="${-w/2}" y="-12" width="${w}" height="48" fill="transparent"/>${on?'<circle r="10" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="2"/>':""}<circle r="5" fill="#fff"/><rect x="${-w/2}" y="9" width="${w}" height="24" rx="12" fill="#fff"/><text x="${-w/2+12}" y="25" font-size="12" font-weight="700" fill="#0e1012">${esc(c)} <tspan font-weight="400" fill="#444d5a">${esc(cy)}</tspan></text>${here.map((i,j)=>`<circle cx="${w/2-13-(here.length-1-j)*22}" cy="21" r="10" fill="${esc(S.p[i].c)}"/><text x="${w/2-13-(here.length-1-j)*22}" y="25.5" text-anchor="middle" font-size="12">${esc(S.p[i].e)}</text>`).join("")}</g>`});
-S.l.forEach((l,k)=>{const on=l===sel,dim=sel&&!on,pd=pathD(l),c=col(l.w),n=legNo(l),ar=bez(l,.8);
-s+=`<path d="${pd}" class="flow" fill="none" stroke="${c}" stroke-width="${(on?3.5:l.w===2?2.6:2)*z}" stroke-dasharray="${2*z} ${7*z}" stroke-linecap="round" opacity="${dim?.22:on?1:.75}" style="--p:${9*z}px"/>`;
-s+=`<g transform="translate(${ar.x} ${ar.y}) rotate(${ar.r}) scale(${z})" opacity="${dim?.3:1}"><path d="M-5-5L4 0L-5 5Z" fill="${c}" stroke="#0e1012" stroke-width="1.5" stroke-linejoin="round"/></g>`;
-s+=`<path d="${pd}" data-k="${k}" fill="none" stroke="transparent" stroke-width="${22*z}" style="pointer-events:stroke;cursor:pointer"/>`;
+const pins=pinKeys().map(c=>{const[x,y]=px(c),cy=place(c).city,here=S.p.map((p,i)=>i).filter(i=>{const w=whereAt(i,T);return w&&pc(w.city)===c});return{c,x,y,cy,here,w:50+cy.length*6.3+(here.length?here.length*22+4:0),on:SEL&&SEL.t==="c"&&pc(SEL.c)===c,lw:50+cy.length*6.3+48,dy:0}}).sort((a,b)=>a.y-b.y||a.x-b.x||(a.c<b.c?-1:1));
+/* labels that would sit on each other: top to bottom, each one drops below the labels already placed (a line keeps it tied to its pin). Uses the widest label, so people arriving never move one. */
+const lb=[],BL=LIM.vy1/z,hit1=(a0,a1,y)=>lb.find(b=>b.x0<a1&&a0<b.x1&&b.y0<y+24&&y<b.y1),dn=(a0,a1,y)=>{for(let g=hit1(a0,a1,y);g;g=hit1(a0,a1,y))y=g.y1+2;return y},upw=(a0,a1,y)=>{for(let g=hit1(a0,a1,y);g;g=hit1(a0,a1,y))y=g.y0-26;return y};
+/* more than 3 deep, or under the bottom panel: try above the pin, then to its right, then to its left, so the lines stay short */
+pins.forEach(p=>{const X=p.x/z,Y=p.y/z,h=p.lw/2;let lx=0,a0=X-h,a1=a0+p.lw,y=dn(a0,a1,Y+9),ly=y-Y;
+if(y-Y-9>78||p.y+(ly+24)*z>LIM.vy1){let ok=0;const ya=upw(a0,a1,Y-33);if(Y-33-ya<=78&&p.y+(ya-Y)*z>=LIM.vy0){ly=ya-Y;ok=1}
+for(const sd of ok?[]:[1,-1]){const cx=sd*(10+h),b0=X+cx-h,b1=b0+p.lw,ys=dn(b0,b1,Y-12);if(ys-Y+12<=78){lx=cx;ly=ys-Y;a0=b0;a1=b1;ok=1;break}}
+if(!ok)ly=y-Y}
+p.lx=lx;p.ly=ly;lb.push({x0:a0,x1:a1,y0:Y+ly,y1:Y+ly+24})});
+pins.forEach(({c,x,y,cy,here,w,on,lx,ly})=>{const moved=lx||ly!==9,cl=(v,a,b)=>Math.max(a,Math.min(b,v));
+obs.push({x0:x+(lx-w/2)*z,x1:x+(lx+w/2)*z,y0:y+Math.min(-8,ly)*z,y1:y+Math.max(36,ly+27)*z});
+sc+=`<g data-c="${esc(c)}" transform="translate(${x} ${y}) scale(${z})" style="cursor:pointer"><rect ${moved?'x="-14" y="-14" width="28" height="28"':`x="${-w/2}" y="-12" width="${w}" height="48"`} fill="transparent"/>${on?'<circle r="10" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="2"/>':""}<circle r="5" fill="#fff"/>${moved?`<path class="lead" d="M0 0L${cl(0,lx-w/2,lx+w/2)} ${cl(0,ly,ly+24)}" stroke="#fff" stroke-opacity=".6" stroke-width="1.5" fill="none"/>`:""}<rect x="${lx-w/2}" y="${ly}" width="${w}" height="24" rx="12" fill="#fff"/><text x="${lx-w/2+12}" y="${ly+16}" font-size="12" font-weight="700" fill="#0e1012">${esc(c)} <tspan font-weight="400" fill="#444d5a">${esc(cy)}</tspan></text>${here.map((i,j)=>`<circle cx="${lx+w/2-13-(here.length-1-j)*22}" cy="${ly+12}" r="10" fill="${esc(S.p[i].c)}"/><text x="${lx+w/2-13-(here.length-1-j)*22}" y="${ly+16.5}" text-anchor="middle" font-size="12">${esc(S.p[i].e)}</text>`).join("")}</g>`});
+S.l.forEach((l,k)=>{const on=l===sel,dim=sel&&!on,c=col(l.w),n=legNo(l),ar=bez(l,.8),os=offs(l);
+for(const o of os)s+=`<path d="${pathD(l,o)}" class="flow" fill="none" stroke="${c}" stroke-width="${(on?3.5:l.w===2?2.6:2)*z}" stroke-dasharray="${2*z} ${7*z}" stroke-linecap="round" opacity="${dim?.22:on?1:.75}" style="--p:${9*z}px"/>`;
+for(const o of os)s+=`<g transform="translate(${ar.x+o} ${ar.y}) rotate(${ar.r}) scale(${z})" opacity="${dim?.3:1}"><path d="M-5-5L4 0L-5 5Z" fill="${c}" stroke="#0e1012" stroke-width="1.5" stroke-linejoin="round"/></g>`;
+for(const o of os)s+=`<path d="${pathD(l,o)}" data-k="${k}" fill="none" stroke="transparent" stroke-width="${22*z}" style="pointer-events:stroke;cursor:pointer"/>`;
 if(live.has(l)&&!on)return;
-const dl=fmtD(day(l.d)),[x0,y0]=px(l.f),[x1,y1]=px(l.t),cp=!on&&Math.hypot(x1-x0,y1-y0)/z<190,w=cp?24:40+dl.length*6.2;let ps=null;
-for(const p of[.5,.38,.62,.28,.7]){const b=bez(l,p),r={x0:b.x-w/2*z,x1:b.x+w/2*z,y0:b.y-12*z,y1:b.y+12*z};if(!obs.some(o=>hit(o,r))){ps=[b,r];break}}
+const dl=fmtD(day(l.d)),[x0,y0,x1,y1,sh]=ends(l),cp=!on&&Math.hypot(x1-x0,y1-y0)/z<190,w=cp?24:40+dl.length*6.2;let ps=null;
+/* a flight drawn in two pieces puts its badge on a piece that is inside the fitted view, and (second pass) anywhere inside it if it must */
+const cd=[];for(const p of sh?[.5,.38,.62,.28,.7,.2,.8,.12,.88,.06,.94]:[.5,.38,.62,.28,.7])for(const o of sh?[0,sh]:[0]){const b0=bez(l,p),b={...b0,x:b0.x+o};cd.push([b,{x0:b.x-w/2*z,x1:b.x+w/2*z,y0:b.y-12*z,y1:b.y+12*z}])}
+const vis=([b,r])=>!sh||(r.x0>=LIM.vx0&&r.x1<=LIM.vx1);
+for(const c of cd)if(vis(c)&&!obs.some(o=>hit(o,c[1]))){ps=c;break}
+if(!ps&&sh)ps=cd.find(vis)||null;
 if(!ps){const b=bez(l,.5);ps=[b,{x0:b.x-w/2*z,x1:b.x+w/2*z,y0:b.y-12*z,y1:b.y+12*z}]}
 obs.push(ps[1]);const b=ps[0];
 s+=`<g data-k="${k}" transform="translate(${b.x} ${b.y}) scale(${z})" opacity="${dim?.35:1}" style="cursor:pointer"><rect x="${-w/2}" y="-12" width="${w}" height="24" rx="12" fill="${on?"#fff":"#15171b"}" stroke="${c}" stroke-width="1.5"/><circle cx="${cp?0:-w/2+12}" r="${cp?9.5:8.5}" fill="${c}"/><text x="${cp?0:-w/2+12}" y="4" text-anchor="middle" font-size="11" font-weight="700" fill="${ink(l)}">${n}</text>${cp?"":`<text x="${-w/2+26}" y="4" font-size="11.5" font-weight="700" fill="${on?"#0e1012":"#fff"}">${dl}</text>`}</g>`});
@@ -221,13 +246,13 @@ if(callCard.k!==k){callCard.k=k;c.innerHTML=`${SEL&&SEL.t==="l"?'<button class="
 c.hidden=false;const p=prog(l);c.querySelector(".cbar").style.visibility=p>0&&p<1?"visible":"hidden";c.querySelector(".cbar i").style.width=Math.round(p*100)+"%";c.style.bottom=($("dock").offsetHeight+30)+"px"}
 function drawMap(full){
 if(full||!baseOn){fitMap();baseOn=true;midDirty=true;
-$("map").innerHTML=`<svg viewBox="${VIEW.x} ${VIEW.y} ${VIEW.w} ${VIEW.h}" role="img" aria-label="Trip map. Drag to pan, scroll to zoom, click flights and cities for details."><rect x="${-W*2}" y="${-H*2}" width="${W*5}" height="${H*5}" fill="#0e1012"/><path d="${LANDP}" fill="#1c1f24" fill-rule="evenodd" stroke="#333943" stroke-width="1" vector-effect="non-scaling-stroke" stroke-linejoin="round"/><g id="mid"></g><g id="dyn"></g></svg>`}
+$("map").innerHTML=`<svg viewBox="${VIEW.x} ${VIEW.y} ${VIEW.w} ${VIEW.h}" role="img" aria-label="Trip map. Drag to pan, scroll to zoom, click flights and cities for details."><rect x="-1000000" y="-1000000" width="2000000" height="2000000" fill="#0e1012"/><path d="${LANDP}" fill="#1c1f24" fill-rule="evenodd" stroke="#333943" stroke-width="1" vector-effect="non-scaling-stroke" stroke-linejoin="round"/><g id="mid"></g><g id="dyn"></g></svg>`}
 const hk=S.p.map((p,i)=>{const w=whereAt(i,T);return w?(w.city||"f"+S.l.indexOf(w.leg)):""}).join("|");if(hk!==drawMap.hk){drawMap.hk=hk;midDirty=true}
 if(midDirty){drawMid();midDirty=false}
 const z=Z(),DD=derived();let d="";
-S.l.forEach((l,k)=>{const p=prog(l,DD.w.get(l));if(p>0){const pd=pathD(l),on=SEL&&SEL.t==="l"&&SEL.k===k;
-d+=`<path d="${pd}" pathLength="1" fill="none" stroke="${col(l.w)}" stroke-width="${10*z}" stroke-opacity=".22" stroke-linecap="round" stroke-dasharray="${p} 2"/><path d="${pd}" pathLength="1" fill="none" stroke="${col(l.w)}" stroke-width="${(on?4.5:3.5)*z}" stroke-linecap="round" stroke-dasharray="${p} 2"/>`}});
-const pos=S.p.map((p,i)=>{const w=whereAt(i,T);if(!w)return null;if(w.city){const[x,y]=px(w.city);return{x,y,i}}const b=bez(w.leg,w.p);return{x:b.x,y:b.y,r:b.r,i,leg:w.leg}});
+S.l.forEach((l,k)=>{const p=prog(l,DD.w.get(l));if(p>0){const on=SEL&&SEL.t==="l"&&SEL.k===k;for(const o of offs(l)){const pd=pathD(l,o);
+d+=`<path d="${pd}" pathLength="1" fill="none" stroke="${col(l.w)}" stroke-width="${10*z}" stroke-opacity=".22" stroke-linecap="round" stroke-dasharray="${p} 2"/><path d="${pd}" pathLength="1" fill="none" stroke="${col(l.w)}" stroke-width="${(on?4.5:3.5)*z}" stroke-linecap="round" stroke-dasharray="${p} 2"/>`}}});
+const pos=S.p.map((p,i)=>{const w=whereAt(i,T);if(!w)return null;if(w.city){const[x,y]=px(w.city);return{x,y,i}}const b=bez(w.leg,w.p);return{x:ends(w.leg)[4]?wrapX(b.x):b.x,y:b.y,r:b.r,i,leg:w.leg}});
 let planes="",av="";const seen=new Set();
 pos.forEach(o=>{if(!o)return;const q=pos[1-o.i];const near=q&&Math.hypot(q.x-o.x,q.y-o.y)<34*z;const ox=near?(o.i?12:-12)*z:0;
 if(o.r!==undefined){const key=Math.round(o.x/z)+","+Math.round(o.y/z);if(!seen.has(key)){seen.add(key);planes+=`<g transform="translate(${o.x} ${o.y}) rotate(${o.r}) scale(${z})"><path d="M-13 0L-5-3.5L-3-12L0-12L1-3.5L13-1.5L13 1.5L1 3.5L0 12L-3 12L-5 3.5Z" fill="#fff" stroke="#0e1012" stroke-width="1.2"/></g>`}}

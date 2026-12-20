@@ -184,3 +184,35 @@ if(!tim(l.dt)||!tim(l.at))return;/* an impossible time (24:10, 9:75) or date (20
 if(l.f&&l.t&&l.f!==l.t){arrDate(l);out.push(l)}});return out}
 const enc=()=>btoa(unescape(encodeURIComponent(JSON.stringify(S)))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
 const dec=h=>JSON.parse(decodeURIComponent(escape(atob(h.replace(/-/g,"+").replace(/_/g,"/")))));
+/* Map: the pure maths of the world map. The page only draws. Longitudes are wrapped around a centre so a trip over the date line is drawn the short way. */
+const mercY=la=>Math.log(Math.tan(Math.PI/4+Math.max(-85,Math.min(85,la))*Math.PI/360));
+/* offset in degrees of lon from lon0, in [-180,180) */
+function wrapLon(lon,lon0){const d=lon-lon0;if(!Number.isFinite(d))return 0;if(d>=-180&&d<180)return d;return((d+180)%360+360)%360-180}
+/* every way to cut the circle at a gap between two longitudes: {gap, c} where c is the centre of the arc that is left. Biggest gap first; on a tie the cut at the date line (no wrap) comes first. */
+function arcCenters(lons){const v=(lons||[]).filter(Number.isFinite).map(x=>wrapLon(x,0)).sort((a,b)=>a-b),n=v.length;if(!n)return[{gap:360,c:0}];
+const o=[{gap:v[0]+360-v[n-1],c:(v[0]+v[n-1])/2}];for(let i=0;i+1<n;i++){const c=(v[i]+v[i+1]+360)/2;o.push({gap:v[i+1]-v[i],c:c>=180?c-360:c})}
+return o.map((x,i)=>({x,i})).sort((a,b)=>b.x.gap-a.x.gap||a.i-b.i).map(e=>e.x)}
+/* the centre of the smallest arc that holds every longitude (a trip that does not cross the date line gets exactly its middle) */
+function centerLon(lons){return arcCenters(lons)[0].c}
+/* places: [{lat,lon}]. x is degrees from lon0, y is Mercator, latitude clamped to 75, never smaller than a 14 degree by .2 window.
+   legs (optional): [[placeA,placeB],...]. A flight whose two ends are more than 180 degrees apart on the map has to be drawn in two pieces, so among the centres that
+   show the places about equally well (the arc at most 20 degrees wider) the one that splits the fewest flights wins; the smallest arc wins a tie. It depends on places and flights only. */
+function mapBounds(places,legs){const ps=(places||[]).filter(p=>p&&Number.isFinite(p.lat)&&Number.isFinite(p.lon));let lon0=centerLon(ps.map(p=>p.lon));
+const ls=(legs||[]).filter(l=>l&&l[0]&&l[1]&&Number.isFinite(l[0].lon)&&Number.isFinite(l[1].lon));
+if(ls.length&&ps.length>2){const cs=arcCenters(ps.map(p=>p.lon)),top=cs[0].gap;
+const splits=c=>{let n=0;for(const l of ls)if(Math.abs(wrapLon(l[0].lon,c)-wrapLon(l[1].lon,c))>180)n++;return n};
+let best=splits(lon0);for(let i=1;i<cs.length&&i<5&&best&&cs[i].gap>=top-20;i++){const s=splits(cs[i].c);if(s<best){best=s;lon0=cs[i].c}}}
+let minX=0,maxX=0,minY=0,maxY=0;if(ps.length){const xs=ps.map(p=>wrapLon(p.lon,lon0)),ys=ps.map(p=>mercY(Math.max(-75,Math.min(75,p.lat))));minX=Math.min(...xs);maxX=Math.max(...xs);minY=Math.min(...ys);maxY=Math.max(...ys)}
+const MX=.25/(Math.PI/180),MY=.2;if(maxX-minX<MX){const c=(minX+maxX)/2;minX=c-MX/2;maxX=c+MX/2}if(maxY-minY<MY){const c=(minY+maxY)/2;minY=c-MY/2;maxY=c+MY/2}
+return{lon0,minX,maxX,minY,maxY}}/* One SVG path for all the land. fx(offset degrees)->x and fy(lat)->y in map units; win is the box a person can ever look at.
+   Each ring is made continuous (no jump across the date line) and drawn once in each of 3 neighbouring worlds, so the edge is never bare.
+   A ring copy that is wholly outside win is skipped, and so is a point that rounds to the same spot as the one before it. */
+function landPath(land,lon0,fx,fy,win){let d="",pts=0,rings=0,skipped=0;const wd=fx(360)-fx(0),xs=[],ys=[];
+for(const r of land){const n=r.length>>1;if(n<3)continue;let prev=r[0],o=wrapLon(prev,lon0),mnx=Infinity,mxx=-Infinity,mny=Infinity,mxy=-Infinity;
+for(let i=0;i<n;i++){const lo=r[2*i];if(i){let e=lo-prev;if(e>180)e-=360;else if(e<-180)e+=360;o+=e;prev=lo}
+const x=fx(o),y=fy(r[2*i+1]);xs[i]=x;ys[i]=y;if(x<mnx)mnx=x;if(x>mxx)mxx=x;if(y<mny)mny=y;if(y>mxy)mxy=y}
+if(!(mnx<=mxx&&mny<=mxy)){skipped+=3;continue}
+for(let s=-1;s<=1;s++){const ox=s*wd;if(mxx+ox<win.x0||mnx+ox>win.x1||mxy<win.y0||mny>win.y1){skipped++;continue}
+let last="",m=0;for(let i=0;i<n;i++){const p=(xs[i]+ox).toFixed(1)+" "+ys[i].toFixed(1);if(p!==last){d+=(m?"L":"M")+p;last=p;m++}}
+d+="Z";pts+=m;rings++}}
+return{d,pts,rings,skipped}}
