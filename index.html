@@ -136,9 +136,10 @@ const esc=s=>String(s??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>
 const hm=s=>{const[h,m]=(s||"").split(":");return h===undefined||h===""||isNaN(+h)?null:+h+(+m||0)/60};
 const t12=s=>{const h=hm(s);if(h===null)return"";const a=Math.floor(h),m=Math.round((h-a)*60);return((a+11)%12+1)+":"+String(m).padStart(2,"0")+" "+(a<12?"AM":"PM")};
 const sh=s=>t12(s).replace(" AM","a").replace(" PM","p");
-const fd=s=>new Date(day(s)*DAY).toLocaleDateString("en",{weekday:"short",month:"short",day:"numeric",timeZone:"UTC"});
+const dfm=o=>{const f=new Intl.DateTimeFormat("en",o);return d=>isNaN(d)?"Invalid Date":f.format(d)};/* one formatter, reused: building one per call was the slow part of drawing long trips */
+const fdf=dfm({weekday:"short",month:"short",day:"numeric",timeZone:"UTC"}),fd=s=>fdf(new Date(day(s)*DAY));
 const dur=h=>Math.floor(h)+"h "+String(Math.round((h%1)*60)).padStart(2,"0")+"m";
-const money=n=>"$"+Number(n||0).toLocaleString("en",{minimumFractionDigits:2,maximumFractionDigits:2});
+const nf=new Intl.NumberFormat("en",{minimumFractionDigits:2,maximumFractionDigits:2}),money=n=>"$"+nf.format(Number(n||0));
 const px=c=>PRJ(C[c][0],C[c][1]);
 const SA="Sample Air",DA="Demo Airways",OK1="1 checked bag included.";
 const sample=()=>({title:"Example ski trip",p:[{n:"You",c:"#007afc",e:"🧔"},{n:"Partner",c:"#228a56",e:"👩"}],
@@ -150,23 +151,24 @@ ev:[{n:"Ski week in Denver",d:"2027-02-06",e:"2027-02-13",m:"🏔️"}],l:[
 let S=sample();
 function norm(){S.ev=S.ev||[];S.l=S.l||[];S.title=S.title||"Our trip";S.tc=S.tc||"#d5dae2";if(!S.p||S.p.length!==2)S.p=sample().p;S.p.forEach((p,i)=>{p.c=p.c||["#007afc","#34c759"][i];p.e=p.e||["🧔","👩"][i];p.n=p.n||["You","Partner"][i]});S.ev.forEach(v=>{v.m=v.m||"📌"})}
 /* clean(): the only way untrusted trip data (share links, saved trips) gets into S. Builds a fresh object from known fields only. */
-const HEXC=/^#[0-9a-fA-F]{6}$/,TM24=/^([01]\d|2[0-3]):[0-5]\d$/,URLOK=/^https?:\/\/[^\s<>"'`\\]+$/i,MAXL=100,MAXE=100;
+const HEXC=/^#[0-9a-fA-F]{6}$/,TM24=/^([01]\d|2[0-3]):[0-5]\d$/,LINKOK=/^https?:\/\/[^\s<>"`\\]+$/i,MAXL=500,MAXE=500,MAXD=750;
+const dte=v=>{if(typeof v!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(v))return"";const y=+v.slice(0,4);if(y<1900||y>2200)return"";const t=Date.parse(v+"T00:00:00Z");return isFinite(t)&&new Date(t).toISOString().slice(0,10)===v?v:""};
+const tim=v=>typeof v==="string"&&TM24.test(v)?v:"";
 function clean(raw){
 if(!raw||typeof raw!=="object"||Array.isArray(raw))throw new Error("Not a trip");
 const str=(v,n)=>typeof v==="string"||typeof v==="number"?String(v).slice(0,n):"";
+const lnk=v=>{const s=str(v,Infinity);return s.length<=4000?s:""};
 const own=o=>o&&typeof o==="object"&&!Array.isArray(o)?o:{};
 const hex=(v,d)=>typeof v==="string"&&HEXC.test(v)?v:d;
-const dte=v=>{if(typeof v!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(v))return"";const y=+v.slice(0,4);if(y<1900||y>2200)return"";const t=Date.parse(v+"T00:00:00Z");return isFinite(t)&&new Date(t).toISOString().slice(0,10)===v?v:""};
-const tim=v=>typeof v==="string"&&TM24.test(v)?v:"";
 const city=v=>typeof v==="string"&&Object.prototype.hasOwnProperty.call(C,v)?v:"";
 const D=sample().p,DC=["#007afc","#34c759"],DN=["You","Partner"],DE=["🧔","👩"];
-const out={title:str(raw.title,200)||"Our trip",tc:hex(raw.tc,"#d5dae2"),p:[],ev:[],l:[]};
+const out={title:str(raw.title,1000)||"Our trip",tc:hex(raw.tc,"#d5dae2"),p:[],ev:[],l:[]};
 const rp=Array.isArray(raw.p)&&raw.p.length===2?raw.p:null;
-out.p=rp?rp.map((p,i)=>{p=own(p);return{n:str(p.n,100)||DN[i],c:hex(p.c,DC[i]),e:str(p.e,20)||DE[i]}}):D.map(p=>({...p}));
-if(Array.isArray(raw.ev))for(const v0 of raw.ev.slice(0,MAXE)){const v=own(v0),d=dte(v.d);if(!d)continue;out.ev.push({n:str(v.n,200),d,e:dte(v.e)||d,m:str(v.m,20)||"📌"})}
+out.p=rp?rp.map((p,i)=>{p=own(p);return{n:str(p.n,1000)||DN[i],c:hex(p.c,DC[i]),e:str(p.e,20)||DE[i]}}):D.map(p=>({...p}));
+if(Array.isArray(raw.ev))for(const v0 of raw.ev.slice(0,MAXE)){if(!v0||typeof v0!=="object"||Array.isArray(v0))continue;const v=v0,d=dte(v.d);out.ev.push({n:str(v.n,1000),d,e:dte(v.e)||d,m:str(v.m,20)||"📌"})}
 if(Array.isArray(raw.l))for(const l0 of raw.l.slice(0,MAXL)){const l=own(l0),f=city(l.f),t=city(l.t),d=dte(l.d);if(![0,1,2].includes(l.w)||!f||!t||!d)continue;
-const px=typeof l.px==="number"||(typeof l.px==="string"&&l.px.trim()!=="")?Number(l.px):0,u=str(l.u,2000);
-out.l.push({w:l.w,f,t,d,a:dte(l.a)||d,dt:tim(l.dt),at:tim(l.at),al:str(l.al,100),fn:str(l.fn,100),fare:str(l.fare,100),px:isFinite(px)&&px>=0&&px<=1e9?px:0,bk:str(l.bk,200),note:str(l.note,500),u:URLOK.test(u)?u:""})}
+const px=typeof l.px==="number"||(typeof l.px==="string"&&l.px.trim()!=="")?Number(l.px):0,u=lnk(l.u);
+out.l.push({w:l.w,f,t,d,a:dte(l.a)||d,dt:tim(l.dt),at:tim(l.at),al:str(l.al,1000),fn:str(l.fn,1000),fare:str(l.fare,1000),px:isFinite(px)&&Math.abs(px)<=1e9?px:0,bk:str(l.bk,1000),note:str(l.note,5000),u})}
 return out}
 let T=0,playing=false,last=0;
 const $=id=>document.getElementById(id);
@@ -174,25 +176,45 @@ const opts=sel=>Object.keys(C).map(c=>`<option${c===sel?" selected":""}>${esc(c)
 const col=w=>esc(w===2?S.tc:S.p[w].c);
 const who=w=>w===2?"Both":S.p[w].n;
 
-function ref(){const L=[...S.l].sort((a,b)=>day(a.d)-day(b.d));return L.length?C[L[0].f][2]:0}
 function abs(l,end){const h=hm(end?l.at:l.dt);return day(end?l.a:l.d)*24+(h===null?(end?14:9):h)-C[end?l.t:l.f][2]}
 function hrs(l){const d=abs(l,0);let a=abs(l,1);if(a<=d)a=d+2;return a-d}
-function win(l){const r=ref(),d=abs(l,0)+r;return[d/24,(d+hrs(l))/24]}
-function legsOf(i){return S.l.filter(l=>l.w===i||l.w===2).sort((a,b)=>win(a)[0]-win(b)[0])}
-function where(i,t){const L=legsOf(i);if(!L.length)return null;let city=L[0].f;
-for(const l of L){const[d,a]=win(l);if(t>=a)city=l.t;else if(t>=d)return{leg:l,p:(t-d)/(a-d)};else break}return{city}}
+/* derived(): everything computed from the flight list (reference time zone, each flight's window, order, each person's legs, date range).
+   S is changed in place in many places, so the cache is checked against the flights' own values every time it is asked for and
+   rebuilt when anything differs. It is never invalidated by hand, so it cannot go stale. Loops over flights should call derived() once. */
+let DV=null;
+function derived(){const L=S.l,n=L.length;let D=DV;
+if(D&&D.L===L&&D.legs.length===n){let ok=true;for(let i=0;i<n;i++){const l=L[i],s=D.sig[i];if(l!==D.legs[i]||l.w!==s[0]||l.f!==s[1]||l.t!==s[2]||l.d!==s[3]||l.a!==s[4]||l.dt!==s[5]||l.at!==s[6]){ok=false;break}}if(ok)return D}
+const legs=L.slice(),sig=legs.map(l=>[l.w,l.f,l.t,l.d,l.a,l.dt,l.at]);
+let r=0;if(n){let best=day(legs[0].d);r=C[legs[0].f][2];for(const l of legs){const d=day(l.d);if(d<best){best=d;r=C[l.f][2]}}}
+const w=new Map();for(const l of legs){const d=abs(l,0)+r;w.set(l,[d/24,(d+hrs(l))/24])}
+const by=(a,b)=>w.get(a)[0]-w.get(b)[0],sorted=legs.slice().sort(by),no=new Map(sorted.map((l,i)=>[l,i+1]));
+const per=[0,1].map(i=>legs.filter(l=>l.w===i||l.w===2).sort(by));
+let full=null,cut=false,rg=null;
+if(n){let lo=Infinity,hi=-Infinity;for(const x of w.values()){lo=Math.min(lo,x[0]);hi=Math.max(hi,x[1])}
+full=[Math.floor(lo)-1,Math.floor(hi)+1];rg=full;
+if(full[1]-full[0]>MAXD){cut=true;/* too long to draw: keep the MAXD-day stretch that holds the most flight starts */
+const st=sorted.map(l=>Math.floor(w.get(l)[0])).filter(isFinite);let bi=0,bc=0;
+for(let i=0,j=0;i<st.length;i++){while(st[j]<st[i]-MAXD+2)j++;if(i-j+1>bc){bc=i-j+1;bi=j}}
+rg=bc?[st[bi]-1,st[bi]-1+MAXD]:[full[0],full[0]+MAXD]}}
+return DV={L,legs,sig,r,w,sorted,no,per,full,cut,rg}}
+const ref=()=>derived().r;
+function win(l){const D=derived();return D.w.get(l)||(()=>{const d=abs(l,0)+D.r;return[d/24,(d+hrs(l))/24]})()}
+function legsOf(i){return derived().per[i]||[]}
+function where(i,t){const D=derived(),L=D.per[i];if(!L||!L.length)return null;let city=L[0].f;
+for(const l of L){const[d,a]=D.w.get(l);if(t>=a)city=l.t;else if(t>=d)return{leg:l,p:(t-d)/(a-d)};else break}return{city}}
 function bez(l,p){const[x0,y0]=px(l.f),[x1,y1]=px(l.t);const ex=x1-x0,ey=y1-y0,ln=Math.hypot(ex,ey)||1,sg=.22*ln;const cx=(x0+x1)/2-ey/ln*sg,cy=(y0+y1)/2+ex/ln*sg;
 const q=1-p,x=q*q*x0+2*q*p*cx+p*p*x1,y=q*q*y0+2*q*p*cy+p*p*y1;
 const dx=2*q*(cx-x0)+2*p*(x1-cx),dy=2*q*(cy-y0)+2*p*(y1-cy);return{x,y,r:Math.atan2(dy,dx)*180/Math.PI,cx,cy}}
+/* range(): the days the scrubber, play and the strip cover. Longer than MAXD days is cut to the busiest MAXD-day stretch (stored flights are untouched). */
 function range(){if(!S.l.length){const n=Math.floor(Date.now()/DAY);return[n,n+7]}
-const w=S.l.map(win);return[Math.floor(Math.min(...w.map(x=>x[0])))-1,Math.floor(Math.max(...w.map(x=>x[1])))+1]}
+return derived().rg}
 const fmtT=t=>new Date(t*DAY).toLocaleString("en",{weekday:"short",month:"short",day:"numeric",hour:"numeric",minute:"2-digit",timeZone:"UTC"});
 
 const pathD=l=>{const[x0,y0]=px(l.f),[x1,y1]=px(l.t),b=bez(l,.5);return`M${x0},${y0} Q${b.cx},${b.cy} ${x1},${y1}`};
 let LANDP="",fitKey="",baseOn=false,midDirty=true,VIEW={x:0,y:0,w:W,h:H},SEL=null,TGT=null,VEL={x:0,y:0,w:0},raf=0,lt=0,smp=[];
 const RM=matchMedia("(prefers-reduced-motion: reduce)");
 const Z=()=>VIEW.w/W;
-const prog=l=>{const w=win(l);return Math.min(1,Math.max(0,(T-w[0])/(w[1]-w[0])))};
+const prog=(l,w=win(l))=>{return Math.min(1,Math.max(0,(T-w[0])/(w[1]-w[0])))};
 function fitMap(){
 const cs=[...new Set(S.l.flatMap(l=>[l.f,l.t]))];if(!cs.length)cs.push("Atlanta");
 const my=la=>Math.log(Math.tan(Math.PI/4+la*Math.PI/360)),R=Math.PI/180;
@@ -229,7 +251,7 @@ if(imm)setView(px-u*nw,py-v*nh,nw);else glide(px-u*nw,py-v*nh,nw)}
 function select(v){SEL=v;if(v&&v.t==="l"&&S.l[v.k]){const w=win(S.l[v.k]);if(T<w[0]-.05||T>w[1])T=w[0]-.02}midDirty=true;sync(false);drawStrip();drawSide();showChip();const r=document.querySelector(".row.sel");if(r)r.scrollIntoView({block:"nearest",behavior:RM.matches?"auto":"smooth"})}
 function _unused(v){SEL=v;midDirty=true;drawMap(false);hud();drawCards();const h=$("hud");h.classList.remove("in");void h.offsetWidth;h.classList.add("in")}
 
-const legNo=l=>[...S.l].sort(byDep).indexOf(l)+1,lum=h=>{const n=parseInt(h.slice(1),16);return(.299*(n>>16&255)+.587*(n>>8&255)+.114*(n&255))/255},ink=l=>lum(col(l.w))>.6?"#0e1012":"#fff";
+const legNo=l=>derived().no.get(l)||0,lum=h=>{const n=parseInt(h.slice(1),16);return(.299*(n>>16&255)+.587*(n>>8&255)+.114*(n&255))/255},ink=l=>lum(col(l.w))>.6?"#0e1012":"#fff";
 function callout(l,z){const b=bez(l,.5),w=214,h=76,hw=w/2*z;let x=Math.min(Math.max(b.x,VIEW.x+8*z+hw),VIEW.x+VIEW.w-8*z-hw);const y=Math.max(b.y-30*z-h*z,VIEW.y+8*z);
 return `<g transform="translate(${x-hw} ${y}) scale(${z})"><rect width="${w}" height="${h}" rx="14" fill="#15171b" fill-opacity=".95" stroke="#444d5a"/><circle cx="20" cy="21" r="9" fill="${col(l.w)}"/><text x="20" y="25" text-anchor="middle" font-size="11" font-weight="700" fill="${ink(l)}">${legNo(l)}</text><text x="36" y="25" font-size="13" font-weight="700" fill="#fff">${esc(l.al)} ${esc(l.fn)}</text><text x="${w-14}" y="25" text-anchor="end" font-size="12" fill="#8b96aa">${dur(hrs(l))}</text><text x="14" y="45" font-size="12" fill="#bbc2ce">${fd(l.d)}, ${esc(who(l.w))}</text><text x="14" y="64" font-size="13" font-weight="700" fill="#fff">${C[l.f][3]} ${t12(l.dt)}  to  ${C[l.t][3]} ${t12(l.at)}</text></g>`}
 function drawMid(){const z=Z(),sel=SEL&&SEL.t==="l"?S.l[SEL.k]:null,live=new Set();
@@ -258,15 +280,15 @@ if(full||!baseOn){fitMap();baseOn=true;midDirty=true;
 $("map").innerHTML=`<svg viewBox="${VIEW.x} ${VIEW.y} ${VIEW.w} ${VIEW.h}" role="img" aria-label="Trip map. Drag to pan, scroll to zoom, click flights and cities for details."><rect x="${-W*2}" y="${-H*2}" width="${W*5}" height="${H*5}" fill="#0e1012"/><path d="${LANDP}" fill="#1c1f24" fill-rule="evenodd" stroke="#333943" stroke-width="1" vector-effect="non-scaling-stroke" stroke-linejoin="round"/><g id="mid"></g><g id="dyn"></g></svg>`}
 const hk=S.p.map((p,i)=>{const w=where(i,T);return w?(w.city||"f"+S.l.indexOf(w.leg)):""}).join("|");if(hk!==drawMap.hk){drawMap.hk=hk;midDirty=true}
 if(midDirty){drawMid();midDirty=false}
-const z=Z();let d="";
-S.l.forEach((l,k)=>{const p=prog(l);if(p>0){const pd=pathD(l),on=SEL&&SEL.t==="l"&&SEL.k===k;
+const z=Z(),DD=derived();let d="";
+S.l.forEach((l,k)=>{const p=prog(l,DD.w.get(l));if(p>0){const pd=pathD(l),on=SEL&&SEL.t==="l"&&SEL.k===k;
 d+=`<path d="${pd}" pathLength="1" fill="none" stroke="${col(l.w)}" stroke-width="${10*z}" stroke-opacity=".22" stroke-linecap="round" stroke-dasharray="${p} 2"/><path d="${pd}" pathLength="1" fill="none" stroke="${col(l.w)}" stroke-width="${(on?4.5:3.5)*z}" stroke-linecap="round" stroke-dasharray="${p} 2"/>`}});
-const pos=S.p.map((p,i)=>{const w=where(i,T);if(!w)return null;if(w.city){const[x,y]=px(w.city);return{x,y,i}}const b=bez(w.leg,w.p);return{x:b.x,y:b.y,r:b.r,i}});
+const pos=S.p.map((p,i)=>{const w=where(i,T);if(!w)return null;if(w.city){const[x,y]=px(w.city);return{x,y,i}}const b=bez(w.leg,w.p);return{x:b.x,y:b.y,r:b.r,i,leg:w.leg}});
 let planes="",av="";const seen=new Set();
 pos.forEach(o=>{if(!o)return;const q=pos[1-o.i];const near=q&&Math.hypot(q.x-o.x,q.y-o.y)<34*z;const ox=near?(o.i?12:-12)*z:0;
 if(o.r!==undefined){const key=Math.round(o.x/z)+","+Math.round(o.y/z);if(!seen.has(key)){seen.add(key);planes+=`<g transform="translate(${o.x} ${o.y}) rotate(${o.r}) scale(${z})"><path d="M-13 0L-5-3.5L-3-12L0-12L1-3.5L13-1.5L13 1.5L1 3.5L0 12L-3 12L-5 3.5Z" fill="#fff" stroke="#0e1012" stroke-width="1.2"/></g>`}}
 if(o.r!==undefined)av+=`<g transform="translate(${o.x+ox} ${o.y-24*z}) scale(${z})"><circle r="11" fill="${esc(S.p[o.i].c)}" stroke="#fff" stroke-width="2"/><text text-anchor="middle" dominant-baseline="central" font-size="13">${esc(S.p[o.i].e)}</text></g>`});
-const cl=SEL&&SEL.t==="l"?S.l[SEL.k]:S.l.find(l=>S.p.some((p,i)=>{const w=where(i,T);return w&&w.leg===l}));
+const lv=new Set(pos.map(o=>o&&o.leg).filter(Boolean)),cl=SEL&&SEL.t==="l"?S.l[SEL.k]:S.l.find(l=>lv.has(l));
 $("dyn").innerHTML=d+planes+av;callCard(cl)}
 
 let down=null,mv=0,dtg=null,tp=0,pd0=0;
@@ -297,37 +319,39 @@ mp.addEventListener("touchend",te);mp.addEventListener("touchcancel",te);
 mp.addEventListener("wheel",e=>{e.preventDefault();hint();const dy=Math.max(-120,Math.min(120,e.deltaY*(e.deltaMode===1?16:1)));zoomAt(e.clientX,e.clientY,Math.exp(dy*.0015))},{passive:false});
 const ctr=f=>{const r=mp.getBoundingClientRect();zoomAt(r.left+r.width/2,r.top+r.height/2,f)};
 $("zi").onclick=()=>ctr(.7);$("zo").onclick=()=>ctr(1/.7);$("zf").onclick=()=>glide(0,0,W);const gp=h=>{const m=Math.round(Math.abs(h)*60),d=Math.floor(m/1440),hh=Math.floor(m%1440/60),mm=m%60;return d?d+"d "+hh+"h":hh?hh+"h "+String(mm).padStart(2,"0")+"m":mm+"m"};
-function gaps(k){const l=S.l[k],w0=win(l)[0],g=new Map();
-S.p.forEach((p,i)=>{if(!(l.w===i||l.w===2))return;const prev=legsOf(i).filter(x=>x!==l&&win(x)[0]<w0).pop();if(!prev)return;
+function gaps(k){const D=derived(),l=S.l[k],w0=D.w.get(l)[0],g=new Map();
+S.p.forEach((p,i)=>{if(!(l.w===i||l.w===2))return;const prev=(D.per[i]||[]).filter(x=>x!==l&&D.w.get(x)[0]<w0).pop();if(!prev)return;
 const e=g.get(prev)||{prev,n:[]};e.n.push(p.n);g.set(prev,e)});
-return [...g.values()].map(({prev,n})=>{const h=(w0-win(prev)[1])*24,mis=prev.t!==l.f,warn=mis||h<3,who=n.length>1?"Both":esc(n[0]),pf=esc(prev.fn||"previous flight");
+return [...g.values()].map(({prev,n})=>{const h=(w0-D.w.get(prev)[1])*24,mis=prev.t!==l.f,warn=mis||h<3,who=n.length>1?"Both":esc(n[0]),pf=esc(prev.fn||"previous flight");
 const msg=mis?`${who}: ${pf} lands in ${esc(prev.t)}, but this flight leaves from ${esc(l.f)}`:h<0?`${who}: overlaps ${pf}`:`${who}: <b>${gp(h)}</b> in ${esc(l.f)} after ${pf}`;
 return `<div class="gp${warn?" warn":""}">${msg}${!mis&&h>=0&&h<3?'<span class="tagw">Tight connection</span>':""}</div>`}).join("")}
 const iso=n=>new Date(n*DAY).toISOString().slice(0,10);
-const byDep=(a,b)=>win(a)[0]-win(b)[0],dot=c=>`<i class="dot" style="background:${esc(c)}"></i>`,fmtD=n=>new Date(n*DAY).toLocaleDateString("en",{month:"short",day:"numeric",timeZone:"UTC"});
+const dot=c=>`<i class="dot" style="background:${esc(c)}"></i>`,fmtDf=dfm({month:"short",day:"numeric",timeZone:"UTC"}),fmtD=n=>fmtDf(new Date(n*DAY));
 const whoDots=w=>(w===2?[0,1]:[w]).map(i=>dot(S.p[i].c)).join("");
 let TOG=0,ED=null;
 function arrDate(l){let n=day(l.d);l.a=iso(n);while(abs(l,1)<=abs(l,0)&&n<day(l.d)+2){n++;l.a=iso(n)}}
 function status(){return S.p.map((p,i)=>{const w=where(i,T);if(!w)return"";return`<span class="st">${dot(p.c)}<b>${esc(p.n)}</b> ${w.city?esc(w.city):"✈ "+esc(w.leg.fn||"")+" to "+C[w.leg.t][3]}</span>`}).join("")||"Add a flight to begin"}
-const active=()=>S.l.map((l,k)=>S.p.some((p,i)=>{const w=where(i,T);return w&&w.leg===l})?k:"").join();
-function drawStrip(){const[a,b]=range(),E=S.ev.map(v=>({v,s:day(v.d),e:Math.max(day(v.d),day(v.e||v.d))})).filter(x=>isFinite(x.s)&&isFinite(x.e)).sort((p,q)=>p.s-q.s);
-const a2=Math.min(a,...E.map(x=>x.s)),b2=Math.max(b,...E.map(x=>x.e)),lanes=[];
+const active=()=>{const lv=new Set(S.p.map((p,i)=>{const w=where(i,T);return w&&w.leg}));return S.l.map((l,k)=>lv.has(l)?k:"").join()};
+function drawStrip(){const D=derived(),[a,b]=range(),E0=S.ev.map(v=>({v,s0:day(v.d),e0:Math.max(day(v.d),day(v.e||v.d))})).filter(x=>isFinite(x.s0)&&isFinite(x.e0)).sort((p,q)=>p.s0-q.s0);
+let a2=Math.min(a,...E0.map(x=>x.s0)),b2=Math.max(b,...E0.map(x=>x.e0)),cut=D.cut;
+if(b2-a2>MAXD){a2=a;b2=b;cut=true}/* never draw more than about MAXD days; event bars are clamped to what is drawn */
+const E=E0.filter(x=>x.e0>=a2&&x.s0<=b2).map(x=>({...x,s:Math.max(x.s0,a2),e:Math.min(x.e0,b2)})),lanes=[],dd=new Set([...D.w.values()].map(x=>Math.floor(x[0])));
 E.forEach(x=>{let l=lanes.findIndex(end=>end<x.s);if(l<0){l=lanes.length;lanes.push(0)}lanes[l]=x.e;x.l=l});
 let h="",tog=0;const dw="SMTWTFS",sw=SEL&&SEL.t==="l"&&S.l[SEL.k]?win(S.l[SEL.k]).map(Math.floor):null;
 for(let n=a2;n<=b2;n++){const w0=where(0,n+.9999),w1=where(1,n+.9999),c0=w0&&(w0.city||w0.leg.t),c1=w1&&(w1.city||w1.leg.t),t=c0&&c0===c1;if(t&&n>=a&&n<=b)tog++;
-const d=new Date(n*DAY),ev=E.find(x=>n>=x.s&&n<=x.e),fl=S.l.some(l=>Math.floor(win(l)[0])===n);
+const d=new Date(n*DAY),ev=E.find(x=>n>=x.s&&n<=x.e),fl=dd.has(n);
 h+=`<button class="dc${t?" t":""}${ev?" e":""}${Math.floor(T)===n?" sel":""}${sw&&(n===sw[0]||n===sw[1])?" fs":""}" data-n="${n}" title="${fmtD(n)}${ev?" "+esc(ev.v.m):""}"><small>${dw[d.getUTCDay()]}</small><b>${d.getUTCDate()}</b><u>${fl||(sw&&n===sw[1])?"✈":"&nbsp;"}</u><span>${dot(S.p[0].c)}${c0?C[c0][3]:""}</span><span>${dot(S.p[1].c)}${c1?C[c1][3]:""}</span></button>`}
-const bars=E.map(x=>`<button class="evb" data-n="${x.s}" style="left:${(x.s-a2)*62}px;width:${(x.e-x.s+1)*62-6}px;top:${x.l*26}px" title="${x.v.n?esc(x.v.n)+", ":""}${fmtD(x.s)} to ${fmtD(x.e)}">${esc(x.v.m||"📌")} ${fmtD(x.s)}${x.e>x.s?" to "+fmtD(x.e):""}</button>`).join("");
-TOG=tog;const s=$("strip");s.innerHTML=`<div class="sin"><div class="evl" style="height:${lanes.length?lanes.length*26+2:0}px">${bars}</div><div class="days">${h}</div></div>`;
+const bars=E.map(x=>`<button class="evb" data-n="${x.s}" style="left:${(x.s-a2)*62}px;width:${(x.e-x.s+1)*62-6}px;top:${x.l*26}px" title="${x.v.n?esc(x.v.n)+", ":""}${fmtD(x.s0)} to ${fmtD(x.e0)}">${esc(x.v.m||"📌")} ${fmtD(x.s0)}${x.e0>x.s0?" to "+fmtD(x.e0):""}</button>`).join("");
+TOG=tog;const s=$("strip");s.innerHTML=`<div class="sin">${cut?'<div style="position:sticky;left:0;width:max-content;padding:0 6px 4px;font-size:11px;color:var(--ash);white-space:nowrap">Showing about 2 years of a longer trip. Nothing was deleted.</div>':""}<div class="evl" style="height:${lanes.length?lanes.length*26+2:0}px">${bars}</div><div class="days">${h}</div></div>`;
 const c=s.querySelector(".sel");if(c)s.scrollLeft=c.offsetLeft-s.clientWidth/2+c.offsetWidth/2}
-function drawSide(){const L=S.l.map((l,k)=>({l,k})).sort((a,b)=>byDep(a.l,b.l)),[a,b]=range(),act=active().split(","),tot=S.l.reduce((s,l)=>s+(+l.px||0),0);
+function drawSide(){const D=derived(),L=S.l.map((l,k)=>({l,k})).sort((a,b)=>D.w.get(a.l)[0]-D.w.get(b.l)[0]),[a,b]=D.full||[0,0],act=active().split(","),tot=S.l.reduce((s,l)=>s+(+l.px||0),0);
 let h=`<input class="ttl" id="ttl" value="${esc(S.title)}" aria-label="Trip name" maxlength="60"><div class="meta">${S.l.length?fmtD(a+1)+" to "+fmtD(b-1):"No flights yet"}</div>
-<div class="pp">${S.p.map((p,i)=>`<div class="pn"><button class="pe" data-pe="${i}" style="background:${esc(p.c)}" aria-label="Choose emoji for ${esc(p.n)}">${esc(p.e)}</button><input data-p="${i}" value="${esc(p.n)}" aria-label="Traveler ${i+1} name"><button class="sw" data-sw="${i}" style="background:${esc(p.c)}" aria-label="Choose color for ${esc(p.n)}"></button></div>`).join("")}<span class="pn tog"><button class="sw" data-sw="t" style="background:${esc(S.tc)}" aria-label="Choose together color"></button>Together color</span></div>
+<div class="pp">${S.p.map((p,i)=>`<div class="pn"><button class="pe" data-pe="${i}" style="background:${esc(p.c)}" aria-label="Choose emoji for ${esc(p.n)}">${esc(p.e)}</button><input data-p="${i}" value="${esc(p.n)}" maxlength="1000" aria-label="Traveler ${i+1} name"><button class="sw" data-sw="${i}" style="background:${esc(p.c)}" aria-label="Choose color for ${esc(p.n)}"></button></div>`).join("")}<span class="pn tog"><button class="sw" data-sw="t" style="background:${esc(S.tc)}" aria-label="Choose together color"></button>Together color</span></div>
 <div class="kp"><div><b>${TOG}</b><span>days together</span></div><div><b>${S.l.length}</b><span>flights</span></div><div><b>${money(tot)}</b><span>total fares</span></div></div><h3>Itinerary</h3>`;
 h+=L.map(({l,k})=>{const sel=SEL&&SEL.t==="l"&&SEL.k===k;return gaps(k)+`<div class="row${act.includes(String(k))?" on":""}${sel?" sel":""}" data-k="${k}" tabindex="0" role="button">
 <div class="r1"><span class="num" style="background:${col(l.w)};color:${ink(l)}">${legNo(l)}</span><span>${esc(l.al)} ${esc(l.fn)}</span>${whoDots(l.w)}<em>${money(l.px)}</em></div>
 <div class="r2"><div><b>${t12(l.dt)}</b><small>${C[l.f][3]}</small></div><div class="ln"><span>${dur(hrs(l))}</span></div><div style="text-align:right"><b>${t12(l.at)}</b><small>${C[l.t][3]}</small></div></div>
-<div class="r3">${fd(l.d)}, ${esc(l.f)} to ${esc(l.t)}</div><div class="rp"><i data-k="${k}"></i></div>${sel?`<div class="rd">${l.fare||l.bk?`<div>${esc(l.fare)}${l.fare&&l.bk?", ":""}${esc(l.bk)}</div>`:""}${l.note?`<div>${esc(l.note)}</div>`:""}${/^https?:\/\//.test(l.u||"")?`<a href="${esc(l.u)}" target="_blank" rel="noopener">Open booking link</a>`:""}<div><button data-act="edit" data-k="${k}">Edit flight</button></div></div>`:""}</div>`}).join("")||`<div class="empty"><b>No flights yet</b><p>Paste a booking email or add a flight to see your trip on the map.</p></div>`;
+<div class="r3">${fd(l.d)}, ${esc(l.f)} to ${esc(l.t)}</div><div class="rp"><i data-k="${k}"></i></div>${sel?`<div class="rd">${l.fare||l.bk?`<div>${esc(l.fare)}${l.fare&&l.bk?", ":""}${esc(l.bk)}</div>`:""}${l.note?`<div>${esc(l.note)}</div>`:""}${LINKOK.test(l.u||"")?`<a href="${esc(l.u)}" target="_blank" rel="noopener">Open booking link</a>`:""}<div><button data-act="edit" data-k="${k}">Edit flight</button></div></div>`:""}</div>`}).join("")||`<div class="empty"><b>No flights yet</b><p>Paste a booking email or add a flight to see your trip on the map.</p></div>`;
 h+=`<h3>Events</h3>`+S.ev.map((v,k)=>`<div class="ev"><button class="em" data-emo="${k}" aria-label="Choose emoji">${esc(v.m)}</button><input type="date" data-e="${k}" data-f="d" value="${esc(v.d)}" aria-label="Start"><input type="date" data-e="${k}" data-f="e" value="${esc(v.e)}" aria-label="End"><button class="x" data-x="${k}" aria-label="Remove event">×</button></div>`).join("")+`<button class="lk" id="addev">Add event</button>`;
 const sc=$("scroll"),y=sc.scrollTop;sc.innerHTML=h;sc.scrollTop=y;if(RO)sc.querySelectorAll("input").forEach(i=>i.readOnly=true)}
 const AL={AC:"Air Canada",DL:"Delta",UA:"United",AA:"American",WN:"Southwest",B6:"JetBlue",AS:"Alaska",F9:"Frontier",NK:"Spirit",WS:"WestJet",BA:"British Airways",AF:"Air France",LH:"Lufthansa"};
@@ -344,23 +368,24 @@ let ap=[...ch.matchAll(/\b[A-Z]{3}\b/g)].map(x=>x[0]).filter(c=>byCode[c]);ap=ap
 if(ap.length<2){const pos=[];for(const n of Object.keys(C)){const j=ch.toLowerCase().indexOf(n.toLowerCase());if(j>=0)pos.push([j,C[n][3]])}pos.sort((a,b)=>a[0]-b[0]);ap=pos.map(x=>x[1])}
 const tm=[...ch.matchAll(TR)];let d="";const own=[...ch.matchAll(DR)].filter(x=>!tm.length||x.index<tm[0].index);
 if(own.length)d=pd(own[0][0]);else{const all=[...pre.matchAll(DR)];if(all.length)d=pd(all[all.length-1][0])}
-if(ap.length<2||tm.length<2||!d)return;const px=ch.match(/\$\s?([\d,]+\.\d{2})/);
+if(ap.length<2||tm.length<2||!dte(d))return;const px=ch.match(/\$\s?([\d,]+\.\d{2})/);
 const l={w:who,f:byCode[ap[0]],t:byCode[ap[1]],d,a:d,dt:to24(tm[0][1],tm[0][2],tm[0][3]),at:to24(tm[1][1],tm[1][2],tm[1][3]),al:AL[m[1]]||"",fn:m[1]+m[2],fare:"",px:px?parseFloat(px[1].replace(/,/g,"")):0,bk:"",note:"",u:""};
+if(!tim(l.dt)||!tim(l.at))return;/* an impossible time (24:10, 9:75) or date (2027-99-05) skips this flight */
 if(l.f&&l.t&&l.f!==l.t){arrDate(l);out.push(l)}});return out}
 function toast(m){const t=$("toast");t.textContent=m;t.classList.add("show");clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove("show"),2600)}
 function commit(msg){save();const[a,b]=range();T=Math.min(Math.max(T,a),b);sync();toast(msg)}
 function showChip(){const c=$("chip");if(!(SEL&&SEL.t==="c")){c.hidden=true;return}const n=SEL.c;
 const here=S.p.filter((p,i)=>{const w=where(i,T);return w&&w.city===n}).map(p=>esc(p.n));
-const fl=S.l.filter(l=>l.f===n||l.t===n).sort(byDep).map(l=>`<div>${l.t===n?"Arrives":"Departs"} <b>${esc(l.fn||"flight")}</b> ${l.t===n?t12(l.at)+" "+fd(l.a):t12(l.dt)+" "+fd(l.d)}</div>`).join("");
+const fl=derived().sorted.filter(l=>l.f===n||l.t===n).map(l=>`<div>${l.t===n?"Arrives":"Departs"} <b>${esc(l.fn||"flight")}</b> ${l.t===n?t12(l.at)+" "+fd(l.a):t12(l.dt)+" "+fd(l.d)}</div>`).join("");
 c.innerHTML=`<button class="x" data-x aria-label="Close">×</button><b>${esc(n)} (${C[n][3]})</b><div>${here.length?here.join(" and ")+" here now":"Nobody here right now"}</div>${fl}`;c.hidden=false}
 $("fcall").onclick=e=>{if(e.target.closest("[data-x]"))select(null)};
 $("chip").onclick=e=>{if(e.target.closest("[data-x]"))select(null)};
 function ok(){const l=ED.l;return l.f&&l.t&&l.f!==l.t&&l.d&&l.dt&&l.at}
-function openSheet(k){const p=[...S.l].sort(byDep).pop();ED={k,txt:"",l:k>=0?{...S.l[k]}:{w:2,f:p?p.t:"Atlanta",t:"",d:p?p.a:"",dt:"",at:"",al:"",fn:"",fare:"",px:"",bk:"",note:"",u:""}};renderSheet();$("sheet").hidden=false;setTimeout(()=>{const f=$("sheet").querySelector("textarea,select");if(f)f.focus()},0)}
+function openSheet(k){if(k<0&&S.l.length>=MAXL){toast("A trip can hold up to "+MAXL+" flights.");return}const sd=derived().sorted,p=sd[sd.length-1];ED={k,txt:"",l:k>=0?{...S.l[k]}:{w:2,f:p?p.t:"Atlanta",t:"",d:p?p.a:"",dt:"",at:"",al:"",fn:"",fare:"",px:"",bk:"",note:"",u:""}};renderSheet();$("sheet").hidden=false;setTimeout(()=>{const f=$("sheet").querySelector("textarea,select");if(f)f.focus()},0)}
 function closeSheet(){$("sheet").hidden=true;ED=null}
 function renderSheet(){const l=ED.l,add=ED.k<0,cs=Object.keys(C).sort();
 const op=s=>`<option value="">Choose</option>`+cs.map(c=>`<option value="${esc(c)}"${c===s?" selected":""}>${esc(c)} (${C[c][3]})</option>`).join("");
-const f=(k,lab,type="text",cls="")=>`<label class="${cls}">${lab}<input data-f="${k}" type="${type}"${type==="number"?' step="0.01" inputmode="decimal"':""} value="${esc(l[k])}"></label>`;
+const f=(k,lab,type="text",cls="")=>`<label class="${cls}">${lab}<input data-f="${k}" type="${type}" maxlength="${k==="note"?5000:k==="u"?4000:1000}"${type==="number"?' step="0.01" inputmode="decimal"':""} value="${esc(l[k])}"></label>`;
 $("sheet").innerHTML=`<div class="card" role="dialog" aria-modal="true" aria-label="${add?"Add flight":"Edit flight"}"><div class="sh"><h2>${add?"Add flight":"Edit flight"}</h2><button class="x" data-a="close" aria-label="Close">×</button></div>
 <div class="seg" role="group" aria-label="Who is flying">${[0,1,2].map(w=>`<button data-w="${w}" class="${l.w===w?"on":""}">${w===2?"Both":dot(S.p[w].c)+esc(S.p[w].n)}</button>`).join("")}</div>
 ${add?`<label class="paste">Paste an itinerary or confirmation email<textarea id="txt" rows="4" placeholder="Paste text from your booking email and we will find the flights, times and airports.">${esc(ED.txt)}</textarea></label><button id="imp" class="p">Import flights</button><div class="or"><span>or enter one manually</span></div>`:""}
@@ -374,11 +399,11 @@ if(b.dataset.w!==undefined){ED.l.w=+b.dataset.w;$("sheet").querySelectorAll(".se
 else if(a==="close")closeSheet();else if(a==="swap"){const l=ED.l;[l.f,l.t]=[l.t,l.f];renderSheet()}
 else if(a==="save"){const l=ED.l;l.px=l.px===""?0:l.px;arrDate(l);const add=ED.k<0;if(add){S.l.push(l);SEL={t:"l",k:S.l.length-1};T=win(l)[0]-.02}else S.l[ED.k]=l;closeSheet();midDirty=true;commit(add?"Flight added":"Flight saved")}
 else if(a==="del"){S.l.splice(ED.k,1);SEL=null;closeSheet();commit("Flight deleted")}
-else if(b.id==="imp"){const r=parseTxt(ED.txt,ED.l.w);if(!r.length){toast("No flights found. Try entering one manually.");return}S.l.push(...r);closeSheet();commit("Imported "+r.length+" flight"+(r.length>1?"s":"")+". Check the details.")}};
+else if(b.id==="imp"){const r=parseTxt(ED.txt,ED.l.w);if(!r.length){toast("No flights found. Try entering one manually.");return}if(S.l.length+r.length>MAXL){toast("A trip can hold up to "+MAXL+" flights.");return}S.l.push(...r);closeSheet();commit("Imported "+r.length+" flight"+(r.length>1?"s":"")+". Check the details.")}};
 document.addEventListener("keydown",e=>{if(e.key==="Escape"){if(!$("emo").hidden)$("emo").hidden=true;else if(!$("sheet").hidden)closeSheet()}});
 $("scroll").oninput=e=>{const t=e.target;if(t.id==="ttl"){S.title=t.value}else if(t.dataset.p!==undefined){S.p[+t.dataset.p].n=t.value;$("stat").innerHTML=status()}else if(t.dataset.e!==undefined){S.ev[+t.dataset.e][t.dataset.f]=t.value}save()};
 $("scroll").onchange=e=>{if(e.target.dataset.p!==undefined||e.target.dataset.e!==undefined){drawStrip();drawSide()}};
-$("scroll").onclick=e=>{const t=e.target,eb=t.closest("[data-emo]");if(eb){if(!RO)openEmo(+eb.dataset.emo,eb);return}const pe=t.closest("[data-pe]");if(pe){if(!RO)openPick("pe",+pe.dataset.pe,pe);return}const sw=t.closest("[data-sw]");if(sw){const tg=sw.dataset.sw==="t";if(!RO)openPick(tg?"tc":"pc",tg?0:+sw.dataset.sw,sw);return}if(t.id==="addev"){const n=iso(Math.floor(T));S.ev.push({n:"",d:n,e:n,m:"📌"});save();drawStrip();drawSide();const eb=$("scroll").querySelector(`[data-emo="${S.ev.length-1}"]`);if(eb){if(eb.scrollIntoView)eb.scrollIntoView({block:"nearest"});openEmo(S.ev.length-1,eb)}return}
+$("scroll").onclick=e=>{const t=e.target,eb=t.closest("[data-emo]");if(eb){if(!RO)openEmo(+eb.dataset.emo,eb);return}const pe=t.closest("[data-pe]");if(pe){if(!RO)openPick("pe",+pe.dataset.pe,pe);return}const sw=t.closest("[data-sw]");if(sw){const tg=sw.dataset.sw==="t";if(!RO)openPick(tg?"tc":"pc",tg?0:+sw.dataset.sw,sw);return}if(t.id==="addev"){if(S.ev.length>=MAXE){toast("A trip can hold up to "+MAXE+" events.");return}const n=iso(Math.floor(T));S.ev.push({n:"",d:n,e:n,m:"📌"});save();drawStrip();drawSide();const eb=$("scroll").querySelector(`[data-emo="${S.ev.length-1}"]`);if(eb){if(eb.scrollIntoView)eb.scrollIntoView({block:"nearest"});openEmo(S.ev.length-1,eb)}return}
 if(t.dataset.x!==undefined){S.ev.splice(+t.dataset.x,1);save();drawStrip();drawSide();return}
 if(t.dataset.act==="edit"){openSheet(+t.dataset.k);return}
 const r=t.closest(".row");if(r&&!t.closest("a")){const k=+r.dataset.k;if(SEL&&SEL.t==="l"&&SEL.k===k)select(null);else{T=win(S.l[k])[0]-.02;sync(false);select({t:"l",k})}}};
@@ -390,7 +415,7 @@ $("strip").onclick=e=>{const eb=e.target.closest(".evb");if(eb){T=+eb.dataset.n+
 $("scrub").oninput=e=>{T=+e.target.value;sync(false)};
 const PLANE='<svg viewBox="-14 -14 28 28" width="18" height="18"><path d="M-13 0L-5-3.5L-3-12L0-12L1-3.5L13-1.5L13 1.5L1 3.5L0 12L-3 12L-5 3.5Z" fill="#fff"/></svg>';
 function thumb(){const s=$("scrub"),lo=parseFloat(s.min)||0,hi=parseFloat(s.max)||1;$("sl").style.setProperty("--f",Math.min(1,Math.max(0,(T-lo)/((hi-lo)||1))));
-const n=Math.floor(T),fly=S.l.some(l=>{const w=win(l);return T>=w[0]&&T<=w[1]}),fday=S.l.some(l=>{const w=win(l);return Math.floor(w[0])===n||Math.floor(w[1])===n}),ev=S.ev.find(v=>n>=day(v.d)&&n<=Math.max(day(v.d),day(v.e||v.d)));
+const n=Math.floor(T),ws=[...derived().w.values()],fly=ws.some(w=>T>=w[0]&&T<=w[1]),fday=ws.some(w=>Math.floor(w[0])===n||Math.floor(w[1])===n),ev=S.ev.find(v=>n>=day(v.d)&&n<=Math.max(day(v.d),day(v.e||v.d)));
 const st=fly?"p":ev?"e"+ev.m:fday?"p":"d";if(st===thumb.s)return;thumb.s=st;
 $("thumb").innerHTML=st==="d"?'<span class="tb"></span>':st==="p"?`<span class="tb pl">${PLANE}</span>`:`<span class="tb em">${esc(ev.m)}</span>`}
 const EMO="💍 🎂 🎉 🥂 🏖️ 🌴 🏔️ 🎓 🍽️ 🎵 🎁 🏠 🚗 ⚽ 🎄 🕯️ 👨‍👩‍👧 💼 🎤 📌".split(" ");
@@ -404,7 +429,7 @@ if(kd==="ev"){if(!S.ev[k])return;S.ev[k].m=m}else if(kd==="pe")S.p[k].e=m;else i
 p.hidden=true;save();thumb.s=null;midDirty=true;drawStrip();drawSide();sync(false)}
 $("emo").onclick=e=>{const b=e.target.closest("[data-m]");if(b)setEmo(b.dataset.m)};
 document.addEventListener("pointerdown",e=>{if(!$("emo").hidden&&!e.target.closest("#emo,[data-emo],[data-pe],[data-sw]"))$("emo").hidden=true});
-function sync(full=true){const[a,b]=range(),s=$("scrub");if(full){s.min=a;s.max=b;s.step=.01}s.value=T;thumb();
+function sync(full=true){const[a,b]=range(),s=$("scrub");T=Math.min(Math.max(T,a),b);if(full){s.min=a;s.max=b;s.step=.01}s.value=T;thumb();
 $("now").textContent=fmtT(T);$("stat").innerHTML=status();drawMap(full);
 const k=Math.floor(T)+"|"+active();if(full||k!==sync.k){sync.k=k;drawStrip();drawSide();showChip()}
 document.querySelectorAll(".row.on .rp i").forEach(i=>{const l=S.l[+i.dataset.k];if(l)i.style.width=Math.round(prog(l)*100)+"%"})}

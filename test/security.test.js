@@ -8,6 +8,7 @@ const LS = "mitm.trips";
 // Unique tag name: if "<zzz" ever shows up in rendered HTML, attacker markup got through unescaped.
 const EVIL = `"><zzz onx="window.__ran=1">'`;
 const sample = () => load().run("sample()");
+const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 
 function openShared(trip) {
   const app = load();
@@ -46,7 +47,7 @@ test("attack string in every string field is neutralised in clean() and in rende
   assert.equal(s.p[0].c, "#007afc");
   assert.equal(s.tc, "#d5dae2");
   assert.equal(s.l.length, 4);
-  for (const l of s.l) { assert.equal(l.u, ""); assert.equal(l.dt, ""); assert.equal(l.at, ""); }
+  for (const l of s.l) { assert.equal(l.u, EVIL); assert.equal(l.dt, ""); assert.equal(l.at, ""); }
   assertNoInjection(renderEverything(app));
   assert.equal(app.ctx.__ran, undefined);
 });
@@ -65,16 +66,20 @@ test("esc escapes & < > \" and '", () => {
   assert.equal(load().run(`esc(${JSON.stringify(`&<>"'`)})`), "&amp;&lt;&gt;&quot;&#39;");
 });
 
-test("booking URL: only http and https survive", () => {
-  const bad = ["javascript:alert(1)", "JaVaScRiPt:alert(1)", "data:text/html,<script>1</script>", "vbscript:x", "//evil.test", " javascript:alert(1)", "https://a.test/\"onclick=\"x", "https://a.test/ x"];
+test("booking link: text is kept, but only a strict http or https link is rendered as an href", () => {
+  const rendered = (u) => { const t = sample(); t.l[0].u = u; const app = openShared(t); assert.equal(app.run("S.l[0].u"), u, `stored ${u}`); assertNoInjection(renderEverything(app)); app.exec(`select({t:"l",k:0});drawSide();`); return app.html(); };
+  const bad = ["javascript:alert(1)", "JaVaScRiPt:alert(1)", "data:text/html,<script>1</script>", "vbscript:x", "//evil.test", " javascript:alert(1)", "https://a.test/\"onclick=\"x", "https://a.test/ x", "www.example.test/booking", "ftp://example.test/x", "https://"];
   for (const u of bad) {
-    const t = sample(); t.l[0].u = u;
-    assert.equal(openShared(t).run("S.l[0].u"), "", `kept ${u}`);
+    const html = rendered(u);
+    assert.ok(!/href\s*=/i.test(html), `href rendered for ${u}`);
+    assertNoInjection(html);
   }
-  for (const u of ["https://example.test/book?id=1", "http://example.test/x"]) {
-    const t = sample(); t.l[0].u = u;
-    assert.equal(openShared(t).run("S.l[0].u"), u);
+  for (const u of ["https://example.test/book?id=1", "http://example.test/x", "https://example.test/it's", "HTTPS://example.test/UP"]) {
+    const html = rendered(u);
+    assert.ok(html.includes(`href="${esc(u)}"`), `no link for ${u}`);
+    assertNoInjection(html);
   }
+  assert.equal(load().run(`clean({l:[{w:1,f:"Seattle",t:"Chicago",d:"2027-02-05",u:"www.example.test/it's"}]}).l[0].u`), "www.example.test/it's");
 });
 
 test("city names must be own properties of C; __proto__ and friends drop the flight only", () => {
@@ -107,7 +112,7 @@ test("field rules: dates, times, price, who, caps, unknown keys", () => {
     { ...good, d: "27-2-5" },                 // wrong format: dropped
     { ...good, w: 3 },                        // bad w: dropped
     { ...good, w: "1" },                      // bad w: dropped
-    { ...good, dt: "25:00", at: "9:5", px: -5, evil: "x" }, // bad times blank, bad price 0
+    { ...good, dt: "25:00", at: "9:5", px: -5, evil: "x" }, // bad times blank, refund price kept
     { ...good, px: "abc" },
     { ...good, px: 12.5, w: 0 },
     null, 5, "x",
@@ -116,11 +121,12 @@ test("field rules: dates, times, price, who, caps, unknown keys", () => {
   const s = openShared(t).run("S");
   assert.equal(s.evil, undefined);
   assert.equal(s.l.length, 3);
-  assert.equal(s.l[0].dt, ""); assert.equal(s.l[0].at, ""); assert.equal(s.l[0].px, 0);
+  assert.equal(s.l[0].dt, ""); assert.equal(s.l[0].at, ""); assert.equal(s.l[0].px, -5);
   assert.equal(s.l[0].evil, undefined);
   assert.equal(s.l[1].px, 0);
   assert.deepEqual([s.l[2].px, s.l[2].w], [12.5, 0]);
-  assert.deepEqual(s.ev, [{ n: "ok", d: "2027-03-01", e: "2027-03-01", m: "📌" }]);
+  // an event with an invalid date is kept with a blank date; a non-object entry is dropped
+  assert.deepEqual(s.ev, [{ n: "ok", d: "", e: "", m: "x" }, { n: "ok", d: "2027-03-01", e: "2027-03-01", m: "📌" }]);
 });
 
 test("exactly two people, and size caps", () => {
@@ -129,13 +135,13 @@ test("exactly two people, and size caps", () => {
     assert.equal(openShared(t).run("S.p.length"), 2);
   }
   const t = sample();
-  t.l = Array.from({ length: 300 }, () => ({ ...t.l[0] }));
-  t.ev = Array.from({ length: 300 }, () => ({ ...t.ev[0] }));
+  t.l = Array.from({ length: 600 }, () => ({ ...t.l[0] }));
+  t.ev = Array.from({ length: 600 }, () => ({ ...t.ev[0] }));
   t.title = "x".repeat(100000);
   const s = load().run(`clean(${JSON.stringify(t)})`);
-  assert.equal(s.l.length, 100);
-  assert.equal(s.ev.length, 100);
-  assert.ok(s.title.length <= 500);
+  assert.equal(s.l.length, 500);
+  assert.equal(s.ev.length, 500);
+  assert.ok(s.title.length <= 1000);
 });
 
 test("a normal trip (sample) survives encode, decode and clean unchanged", () => {
@@ -174,8 +180,10 @@ test("saved trips are cleaned when opened, and opening never rewrites storage", 
   assertNoInjection(app.html()); // home screen
   app.exec("openTrip(1)");
   assert.equal(app.run("S.tc"), "#d5dae2");
-  assert.equal(app.run("S.l[0].u"), "");
-  assertNoInjection(renderEverything(app));
+  assert.equal(app.run("S.l[0].u"), "javascript:alert(1)"); // kept as text, never rendered as a link
+  const shown = renderEverything(app);
+  assertNoInjection(shown);
+  assert.ok(!/href\s*=/i.test(shown), "javascript: text became an href");
   assert.equal(app.storage.get(LS), stored, "opening a trip must not rewrite localStorage");
   // junk storage must not crash the home screen
   for (const raw of ["{}", "null", "garbage", '"s"']) load({ storage: { [LS]: raw } });
@@ -192,7 +200,7 @@ test("Save a copy stores a cleaned trip", () => {
   app.exec(`$("cpy").onclick()`);
   const saved = JSON.parse(app.storage.get(LS));
   assert.equal(saved.length, 1);
-  assert.equal(saved[0].data.l[0].u, "");
+  assert.equal(saved[0].data.l[0].u, "javascript:alert(1)");
   assert.equal(saved[0].data.p[0].c, "#007afc");
   assert.equal(saved[0].title, "Shared");
 });

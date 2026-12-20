@@ -52,6 +52,7 @@ function load(opts = {}) {
     run: (code) => { const r = vm.runInContext(`JSON.stringify((()=>{return ${code}})())`, ctx); return r === undefined ? undefined : JSON.parse(r); },
     exec: (code) => vm.runInContext(code, ctx),
     html: () => [...els.values()].map((e) => e.innerHTML).join("\n"),
+    el: (id) => getEl(id).innerHTML, // innerHTML of one element, e.g. "strip"
   };
 }
 
