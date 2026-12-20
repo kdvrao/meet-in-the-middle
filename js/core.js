@@ -13,7 +13,11 @@ function norm(){S.ev=S.ev||[];S.l=S.l||[];S.title=S.title||"Our trip";S.tc=S.tc|
 const HEXC=/^#[0-9a-fA-F]{6}$/,TM24=/^([01]\d|2[0-3]):[0-5]\d$/,LINKOK=/^https?:\/\/[^\s<>"`\\]+$/i,MAXL=500,MAXE=500,MAXD=750;
 const dte=v=>{if(typeof v!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(v))return"";const y=+v.slice(0,4);if(y<1900||y>2200)return"";const t=Date.parse(v+"T00:00:00Z");return isFinite(t)&&new Date(t).toISOString().slice(0,10)===v?v:""};
 const tim=v=>typeof v==="string"&&TM24.test(v)?v:"";
-const FLKEYS=new Set(["w","f","t","d","a","dt","at","al","fn","fare","px","bk","note","u"]);/* every flight field clean() keeps */
+const FLKEYS=new Set(["w","f","t","d","a","dt","at","al","fn","fare","px","bk","note","u","pd","cu"]);/* every flight field clean() keeps */
+/* Who paid and currency. pd: "0" or "1" (the person's position, so a rename or a colour change keeps the right payer) or "s" (split). cu: a currency code that is a key of CURSYM.
+   A flight with no payer and no currency has NO pd and NO cu key at all (not empty ones), so an old trip cleans to exactly what it did before. A price with no cu is a plain "$" amount, never assumed to be US dollars. */
+const CURSYM={USD:"US$",CAD:"CA$",EUR:"€",GBP:"£",AUD:"A$",MXN:"MX$"},CURNAME={USD:"US dollar",CAD:"Canadian dollar",EUR:"Euro",GBP:"British pound",AUD:"Australian dollar",MXN:"Mexican peso"};
+const goodCu=v=>typeof v==="string"&&Object.prototype.hasOwnProperty.call(CURSYM,v),goodPd=v=>v==="0"||v==="1"||v==="s";
 /* rep (optional, used when reading a backup): {fl,ev,tx} counters for what clean() leaves out, flights and events dropped and texts shortened or emptied. Without it clean() behaves exactly as before. */
 function clean(raw,rep){
 if(!raw||typeof raw!=="object"||Array.isArray(raw))throw new Error("Not a trip");
@@ -34,8 +38,25 @@ if(rep&&raw.l!==undefined&&raw.l!==null&&!Array.isArray(raw.l))rep.fl++;
 if(Array.isArray(raw.l)){if(rep&&raw.l.length>MAXL)rep.fl+=raw.l.length-MAXL;for(const l0 of raw.l.slice(0,MAXL)){const l=own(l0),f=city(l.f),t=city(l.t),d=dte(l.d);if(![0,1,2].includes(l.w)||!f||!t||!d){if(rep)rep.fl++;continue}
 if(rep)for(const k of Object.keys(l))if(!FLKEYS.has(k))rep.tx++;/* a field a newer version added: this one cannot keep it */
 const px=typeof l.px==="number"||(typeof l.px==="string"&&l.px.trim()!=="")?Number(l.px):0,u=lnk(l.u),pxo=isFinite(px)&&Math.abs(px)<=1e9?px:0;if(rep&&pxo!==px)rep.tx++;
-out.l.push({w:l.w,f,t,d,a:dd(l.a)||d,dt:tt(l.dt),at:tt(l.at),al:str(l.al,1000),fn:str(l.fn,1000),fare:str(l.fare,1000),px:pxo,bk:str(l.bk,1000),note:str(l.note,5000),u})}}
+const o={w:l.w,f,t,d,a:dd(l.a)||d,dt:tt(l.dt),at:tt(l.at),al:str(l.al,1000),fn:str(l.fn,1000),fare:str(l.fare,1000),px:pxo,bk:str(l.bk,1000),note:str(l.note,5000),u};
+const pd=gone(l.pd,goodPd(l.pd)?l.pd:""),cu=gone(l.cu,goodCu(l.cu)?l.cu:"");if(pd)o.pd=pd;if(cu)o.cu=cu;
+out.l.push(o)}}
 return out}
+/* ---- money ----
+   fmtMoney: no currency is the plain "$" of old trips; a currency has its own mark (US$, CA$, €, £, A$, MX$). Same two decimals.
+   fareTotals: one entry per money group, no conversion: first the plain "$" amounts, then each currency in CURSYM order. A group with no priced flight is left out;
+   with nothing priced at all there is one plain $0.00, as before. The plain total is the old plain sum (so old trips show the same number); a currency total is whole cents.
+   paySummary: who paid, in whole cents per group. A split flight is half each; when the amount in cents is odd, the FIRST person takes the extra cent (so the two halves add up to the cent).
+   A priced flight with no payer is "none", so p[0]+p[1]+none is always the group's total in cents. It gives [] unless some priced flight has a payer. It never works out who owes whom. */
+const fmtMoney=(n,cu)=>(goodCu(cu)?CURSYM[cu]:"$")+nf.format(Number(n||0));
+const MGROUPS=[""].concat(Object.keys(CURSYM));
+function fareTotals(legs){const g=new Map();for(const l of legs||[]){const px=+l.px||0;if(!px)continue;const k=goodCu(l.cu)?l.cu:"",e=g.get(k)||{cu:k,total:0,cents:0};e.total+=px;e.cents+=Math.round(px*100);g.set(k,e)}
+const r=MGROUPS.filter(k=>g.has(k)).map(k=>{const e=g.get(k);return{cu:k,total:k?e.cents/100:e.total}});return r.length?r:[{cu:"",total:0}]}
+function paySummary(legs){const g=new Map();let any=false;for(const l of legs||[]){const px=+l.px||0;if(!px)continue;const k=goodCu(l.cu)?l.cu:"",c=Math.round(px*100),e=g.get(k)||{cu:k,p:[0,0],none:0,total:0};g.set(k,e);e.total+=c;
+if(l.pd==="0"){e.p[0]+=c;any=true}else if(l.pd==="1"){e.p[1]+=c;any=true}else if(l.pd==="s"){const lo=Math.floor(c/2);e.p[0]+=c-lo;e.p[1]+=lo;any=true}else e.none+=c}
+return any?MGROUPS.filter(k=>g.has(k)).map(k=>g.get(k)):[]}
+/* the currency a new flight starts with: the one on the most recent flight that has one, else none */
+function lastCurrency(legs){for(let i=(legs||[]).length-1;i>=0;i--)if(goodCu(legs[i].cu))return legs[i].cu;return""}
 /* ---- places ----
    A place key is either one of the 17 old city names (kept forever, they are in saved trips and links) or an exact airport code from js/airports.js.
    place(key) gives {key,code,city,country,area,lat,lon,tz,cid} or null. cid names the city (city, area, country), so JFK, LGA and EWR are one city
@@ -274,9 +295,9 @@ const dec=h=>JSON.parse(decodeURIComponent(escape(atob(h.replace(/-/g,"+").repla
    shareData(): what a link carries. It is an ALLOW list: it names every field it sends and nothing else, so a field added to a trip later
    (who paid, a currency, anything) stays out of links until someone adds it here on purpose.
    By default a link has: title, together colour, each person's name, colour, emoji and home city, each event's name, dates and emoji, and
-   each flight's person, route, dates, times, airline and number. With includeDetails it also has each flight's fare (text), px (the price number), bk (booking), note and u (link).
+   each flight's person, route, dates, times, airline and number. With includeDetails it also has each flight's fare (text), px (the price number), pd (who paid), cu (currency), bk (booking), note and u (link).
    hd:1 says "details were left out", so the shared view shows no fare tile instead of $0.00. Old links have no hd and show exactly what they always did. */
-const SHARE_FLIGHT=["w","f","t","d","a","dt","at","al","fn"],SHARE_DETAIL=["fare","px","bk","note","u"],SHARE_PERSON=["n","c","e","h"],SHARE_EVENT=["n","d","e","m"];
+const SHARE_FLIGHT=["w","f","t","d","a","dt","at","al","fn"],SHARE_DETAIL=["fare","px","bk","note","u","pd","cu"],SHARE_PERSON=["n","c","e","h"],SHARE_EVENT=["n","d","e","m"];
 const pick=(o,keys)=>{const r={};if(o&&typeof o==="object")for(const k of keys)if(Object.prototype.hasOwnProperty.call(o,k)&&o[k]!==undefined)r[k]=o[k];return r};
 function shareData(trip,includeDetails){const t=trip||{},fk=includeDetails?SHARE_FLIGHT.concat(SHARE_DETAIL):SHARE_FLIGHT;
 const out={title:t.title,tc:t.tc,p:(Array.isArray(t.p)?t.p:[]).map(p=>pick(p,SHARE_PERSON)),ev:(Array.isArray(t.ev)?t.ev:[]).map(v=>pick(v,SHARE_EVENT)),l:(Array.isArray(t.l)?t.l:[]).map(l=>pick(l,fk))};
@@ -289,7 +310,7 @@ return u.length>MAXLINK?{ok:false,message:includeDetails?"This trip is too large
 function openHash(h){const bad={ok:false,message:BADLINK};
 try{if(typeof h!=="string"||!h.startsWith("#t="))return bad;const p=h.slice(3);if(!p||p.length>MAXOPEN||!/^[A-Za-z0-9_+\/=-]+$/.test(p))return bad;
 const raw=dec(p);if(!raw||typeof raw!=="object"||Array.isArray(raw)||!["title","p","l","ev"].some(k=>k in raw))return bad;
-const hidden=raw.hd===1,trip=clean(raw);/* a link that says details were left out cannot carry any: drop them so the view and Save a copy agree */if(hidden)trip.l.forEach(l=>{l.fare=l.bk=l.note=l.u="";l.px=0});
+const hidden=raw.hd===1,trip=clean(raw);/* a link that says details were left out cannot carry any: drop them so the view and Save a copy agree */if(hidden)trip.l.forEach(l=>{l.fare=l.bk=l.note=l.u="";l.px=0;delete l.pd;delete l.cu});
 return{ok:true,trip,hidden}}catch(e){return bad}}
 /* ---- backups ----
    A backup file holds EVERY saved trip with EVERY field. It is NOT built from the share-link allow list: makeBackup copies the stored entries as they are,

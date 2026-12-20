@@ -765,7 +765,8 @@ test("A1: parseBackup also counts a list that is not a list, a person that is no
   assert.deepEqual(lostOf(app, trip("A", { tc: "red" })), { fl: 0, ev: 0, tx: 1 });
   assert.deepEqual(lostOf(app, trip("A", { p: [{ ...p[0], c: "blue" }, p[1]] })), { fl: 0, ev: 0, tx: 1 });
   assert.deepEqual(lostOf(app, trip("A", { p: [{ ...p[0], c: 5 }, p[1]] })), { fl: 0, ev: 0, tx: 1 });
-  assert.deepEqual(lostOf(app, trip("A", { l: [flight({ pd: "0", cu: "EUR" })] })), { fl: 0, ev: 0, tx: 2 });
+  // T10: pd (who paid) and cu (currency) are fields this version knows, so a backup that has them reports nothing lost; "seat" below stays unknown
+  assert.deepEqual(lostOf(app, trip("A", { l: [flight({ pd: "0", cu: "EUR" })] })), { fl: 0, ev: 0, tx: 0 });
   assert.deepEqual(lostOf(app, trip("A", { l: [flight({ seat: "12A" }), flight({ seat: "3C" })] })), { fl: 0, ev: 0, tx: 2 });
 });
 

@@ -38,12 +38,12 @@ test("shareData by default is an allow list: no fares, booking, notes, links, an
   assert.ok(!/ABC123|Basic fare|123\.45|Made-up note|example\.test|xyzzy|12A/.test(JSON.stringify(d)));
 });
 
-test("shareData with the switch on adds only fare, px, bk, note and u; invented fields are still left out", () => {
+test("shareData with the switch on adds only fare, px, bk, note, u, pd and cu; invented fields are still left out", () => { // T10: pd and cu are now details
   const app = load();
   const d = app.run(`shareData(${lit(TRIP())},true)`);
   assert.deepEqual(Object.keys(d).sort(), ["ev", "l", "p", "tc", "title"], "no hd marker when details are included");
-  for (const l of d.l) assert.deepEqual(Object.keys(l).sort(), ["a", "al", "at", "bk", "d", "dt", "f", "fare", "fn", "note", "px", "t", "u", "w"]);
-  assert.deepEqual([d.l[0].fare, d.l[0].px, d.l[0].bk, d.l[0].note, d.l[0].u], [SECRET.fare, SECRET.px, SECRET.bk, SECRET.note, SECRET.u]);
+  for (const l of d.l) assert.deepEqual(Object.keys(l).sort(), ["a", "al", "at", "bk", "cu", "d", "dt", "f", "fare", "fn", "note", "pd", "px", "t", "u", "w"]);
+  assert.deepEqual([d.l[0].fare, d.l[0].px, d.l[0].bk, d.l[0].note, d.l[0].u, d.l[0].pd, d.l[0].cu], [SECRET.fare, SECRET.px, SECRET.bk, SECRET.note, SECRET.u, "0", "EUR"]);
   assert.deepEqual(hasAny(d, ["pd", "cu", "paidBy", "seat", "passenger", "secret"]), []);
   for (const p of d.p) assert.deepEqual(Object.keys(p).sort(), ["c", "e", "h", "n"]);
   for (const v of d.ev) assert.deepEqual(Object.keys(v).sort(), ["d", "e", "m", "n"]);
@@ -199,7 +199,7 @@ test("Share sheet: off by default, link has no private fields, switch on adds th
   const app = openOwn();
   app.exec(`$("share").onclick()`);
   const html = app.el("sheet");
-  assert.match(html, /Include fares, booking details, notes and links/);
+  assert.match(html, /Include fares, who paid, booking details, notes and links/); // T10: the switch now also covers who paid
   assert.match(html, /anyone with the link/i);
   assert.match(html, /type="checkbox"[^>]*id="shdet"|id="shdet"[^>]*type="checkbox"/);
   assert.ok(!/id="shdet"[^>]*checked/.test(html), "off by default");
@@ -302,7 +302,7 @@ test("shared view with fares on, an old full link, and the owner's own view show
   const app = load();
   const withF = withHistory(load({ hash: app.run(`"#t="+enc(shareData(${lit(TRIP())},true))`) }));
   assert.match(withF.el("scroll"), /total fares/);
-  assert.match(withF.el("scroll"), /\$123\.45/);
+  assert.match(withF.el("scroll"), /€123\.45/); // T10: the fixture flights carry cu EUR, so their price shows with the euro mark
   const old = withHistory(load({ hash: "#t=" + b64url({ title: "Old", l: [{ w: 1, f: "Seattle", t: "Chicago", d: "2027-02-05", a: "2027-02-05" }] }) }));
   assert.match(old.el("scroll"), /total fares/, "an old link with no fares still shows $0.00 exactly as release 1 did");
   assert.match(old.el("scroll"), /\$0\.00/);
