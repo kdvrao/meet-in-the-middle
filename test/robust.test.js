@@ -189,10 +189,14 @@ test("the UI refuses to add or import flights and events past the cap", () => {
   assert.match(app.run(`$("toast").textContent`), /500 events/);
 
   const near = timedOpen(consecutive(499)).app;
+  // Updated for release 2 (T5): import is Preview, then Add selected, and the limit is checked when adding (nothing partial is added).
+  const pvAdd = `$("sheet").onclick({target:{closest:()=>({dataset:{a:"pvadd"},id:""})}})`;
   near.exec(`openSheet(-1);ED.txt="DL 1234 2027-02-05 SEA 10:00 AM ORD 4:00 PM. DL 1235 2027-02-06 ORD 10:00 AM SEA 4:00 PM";$("sheet").onclick({target:{closest:()=>({dataset:{},id:"imp"})}})`);
+  near.exec(pvAdd);
   assert.equal(near.run("S.l.length"), 499);
   assert.match(near.run(`$("toast").textContent`), /500 flights/);
-  near.exec(`ED.txt="DL 1234 2027-02-05 SEA 10:00 AM ORD 4:00 PM";$("sheet").onclick({target:{closest:()=>({dataset:{},id:"imp"})}})`);
+  near.exec(`pvBack();ED.txt="DL 1234 2027-02-05 SEA 10:00 AM ORD 4:00 PM";$("sheet").onclick({target:{closest:()=>({dataset:{},id:"imp"})}})`);
+  near.exec(pvAdd);
   assert.equal(near.run("S.l.length"), 500);
 });
 

@@ -123,6 +123,15 @@ body:not(.trip) :is(.side,.dock,.mc,.pill,.chip,.fcall,#showside){display:none!i
 @media(max-width:820px){.ap,.lb li{font-size:16px}.lb li span{font-size:13px}}
 .g3>*,.g2>*{min-width:0}.g3 input,.g2 input{min-width:0}/* date and time boxes have a minimum width of about 125px: three in a row do not fit a narrow sheet and made it scroll sideways */
 @media(max-width:520px){.g3{grid-template-columns:1fr 1fr}.g3>:first-child{grid-column:1/-1}}@media(max-width:360px){.g3,.g2{grid-template-columns:1fr}.w2{grid-column:auto}}
+/* import preview: plain rows, one per flight found */
+.pvl{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}.pvr{background:var(--raised);border-radius:14px;padding:4px 12px 10px;min-width:0}
+.pvt{flex-direction:row;align-items:flex-start;gap:12px;min-height:44px;padding:8px 0 4px;cursor:pointer;text-transform:none;letter-spacing:0;font-size:14px;font-weight:400;color:var(--fog)}
+.pvt input{flex:none;width:24px;height:24px;margin:1px 0 0;padding:0;accent-color:var(--blue)}.pvm{display:flex;flex-direction:column;gap:2px;min-width:0;overflow-wrap:anywhere}.pvm b{color:#fff;font-size:15px}.pvm b+span{font-weight:700}.pvd{color:var(--fog)}
+.pvn{margin:0 0 0 36px;font-size:12.5px;color:var(--ash);overflow-wrap:anywhere}.pvn .w{color:#ffb340}.pvq{margin:2px 0 6px 36px;font-size:12px;color:var(--ash);overflow-wrap:anywhere}
+.pvr>button{min-height:44px;margin:2px 0 0 36px}.pvg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:6px 0 10px}.pvg2{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}.pvg input,.pvg2 input{min-height:44px;min-width:0}
+.pvc .seg button,.pvc .act button{min-height:44px}.pvc .sh .x{min-width:44px;min-height:44px}.pvc .act{flex-wrap:wrap;justify-content:flex-end;position:sticky;bottom:-22px;margin:14px -22px -22px;padding:12px 22px 22px;background:#1c1f24;border-top:1px solid var(--steel);border-radius:0 0 24px 24px;z-index:1}.pvc details{margin-top:12px}.pvc li.un{overflow-wrap:anywhere;font-size:12.5px;color:var(--ash)}
+@media(max-width:820px){.pvc input,.pvc textarea,#txt{font-size:16px}}
+@media(max-width:520px){.pvg{grid-template-columns:1fr 1fr}.pvg>:first-child{grid-column:1/-1}.pvn,.pvq,.pvr>button{margin-left:0}}@media(max-width:360px){.pvg{grid-template-columns:1fr}}
 .ro .foot,.ro .sw,.ro #addev,.ro .ev .x,.ro [data-act=edit]{display:none}.ro .ttl,.ro .pn input,.ro .ev input,.ro .pe,.ro .em{pointer-events:none}
 </style></head><body><div class="map" id="map"></div>
 <div class="pill panel" id="stat"></div>
@@ -336,7 +345,7 @@ $("chip").onclick=e=>{if(e.target.closest("[data-x]"))select(null)};
    Keys: Down and Up move, Enter picks (the first match if none is lit), Tab picks the lit one, Escape closes the list. Leaving the box with text
    that was not picked keeps the old airport and says so. The list sits in the page flow (not floating), so it works inside the scrolling sheet. */
 let CB={};
-const aplab=k=>{const p=place(k);return p?p.code+" "+p.city:""},cbSt=f=>CB[f]||(CB[f]={r:[],a:-1,none:false}),cbCur=f=>f[0]==="h"?homeOf(+f[1]):ED&&ED.l[f];
+const aplab=k=>{const p=place(k);return p?p.code+" "+p.city:""},cbSt=f=>CB[f]||(CB[f]={r:[],a:-1,none:false}),pvKey=f=>{const m=/^p(\d+)([ft])$/.exec(f);return m?[+m[1],m[2]]:null},cbCur=f=>{const k=pvKey(f);return f[0]==="h"?homeOf(+f[1]):k?ED&&ED.pv&&ED.pv.items[k[0]]&&ED.pv.items[k[0]].l[k[1]]:ED&&ED.l[f]};
 function cbDraw(f){const c=cbSt(f),ul=$("lb-"+f),ip=$("ap-"+f),open=c.r.length>0||c.none;
 ul.innerHTML=c.r.length?c.r.map((p,i)=>`<li id="lo-${f}-${i}" role="option" tabindex="-1" data-opt="${f}" data-i="${i}" aria-selected="${i===c.a}" class="${i===c.a?"on":""}"><b>${esc(p.code)}</b> ${esc(p.city)}${p.multi&&p.name?", "+esc(p.name):""}<span>${esc((p.area?p.area+", ":"")+p.country)}</span></li>`).join(""):c.none?'<li class="none" role="option" aria-disabled="true">No match. Try a code, a city or a country.</li>':"";
 ul.hidden=!open;ip.setAttribute("aria-expanded",open?"true":"false");if(c.a>=0)ip.setAttribute("aria-activedescendant","lo-"+f+"-"+c.a);else ip.removeAttribute("aria-activedescendant");
@@ -347,6 +356,7 @@ function cbIn(f,v){const c=cbSt(f);c.r=searchAirports(v);c.none=!c.r.length&&Str
 function setHome(i,key){if(RO||!S.p[i])return;S.p[i].h=placeKey(key);save();midDirty=true;sync(true);const s=$("scroll").querySelector(`[data-ap="h${i}"]`);if(s&&s.focus)s.focus()}
 function cbPick(f,key){const p=place(key);if(!p)return;const c=cbSt(f);c.r=[];c.none=false;c.a=-1;
 if(f[0]==="h"){setHome(+f[1],p.code);return}
+const pk=pvKey(f);if(pk){const x=ED&&ED.pv&&ED.pv.items[pk[0]];if(!x)return;const was=pvDone(x);x.l[pk[1]]=p.code;$("ap-"+f).value=aplab(p.code);cbDraw(f);pvAfter(pk[0],was);return}
 if(!ED)return;ED.l[f]=p.code;$("ap-"+f).value=aplab(p.code);cbDraw(f);const b=$("sheet").querySelector("[data-a=save]");if(b)b.disabled=!ok()}
 function cbBlur(f){const c=cbSt(f),ip=$("ap-"+f),txt=String(ip.value||"").trim(),cur=cbCur(f),home=f[0]==="h";
 if(txt===aplab(cur)){c.r=[];c.none=false;c.a=-1;cbDraw(f);return}
@@ -365,26 +375,72 @@ const keep=e=>{if(e.target.closest&&e.target.closest(".lb"))e.preventDefault()};
 $(id).addEventListener("mousedown",keep);$(id).addEventListener("pointerdown",keep)}
 const dbad=d=>!!d&&!dte(d),DMSG="Use a date between 1900 and 2200.",BADMSG="That date isn't complete or doesn't exist.";
 function ok(){const l=ED.l;return pc(l.f)&&pc(l.t)&&pc(l.f)!==pc(l.t)&&dte(l.d)&&l.dt&&l.at}
-function openSheet(k){if(k<0&&S.l.length>=MAXL){toast("A trip can hold up to "+MAXL+" flights.");return}const sd=derived().sorted,p=sd[sd.length-1];ED={k,txt:"",l:k>=0?{...S.l[k]}:{w:2,f:p?p.t:"Atlanta",t:"",d:p?p.a:"",dt:"",at:"",al:"",fn:"",fare:"",px:"",bk:"",note:"",u:""}};renderSheet();$("sheet").hidden=false;setTimeout(()=>{const f=$("sheet").querySelector("textarea,[data-w]");if(f)f.focus()},0)}
-function closeSheet(){$("sheet").hidden=true;ED=null}
-function renderSheet(){const l=ED.l,add=ED.k<0;delete CB.f;delete CB.t;
-const apf=(f,lab)=>`<div class="apf"><label for="ap-${f}">${lab}</label><input id="ap-${f}" class="ap" data-ap="${f}" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="lb-${f}" aria-haspopup="listbox" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Code, city or country" value="${esc(aplab(l[f]))}"><ul class="lb" id="lb-${f}" role="listbox" aria-label="${lab} airports" hidden></ul></div>`;
+function openSheet(k){if(k<0&&S.l.length>=MAXL){toast("A trip can hold up to "+MAXL+" flights.");return}OPENER=document.activeElement||null;const sd=derived().sorted,p=sd[sd.length-1];ED={k,txt:"",l:k>=0?{...S.l[k]}:{w:2,f:p?p.t:"Atlanta",t:"",d:p?p.a:"",dt:"",at:"",al:"",fn:"",fare:"",px:"",bk:"",note:"",u:""}};renderSheet();$("sheet").hidden=false;setTimeout(()=>{const f=$("sheet").querySelector("textarea,[data-w]");if(f)f.focus()},0)}
+let OPENER=null;
+function closeSheet(){$("sheet").hidden=true;ED=null;const o=OPENER;OPENER=null;setTimeout(()=>{const b=o&&o.isConnected?o:$("addfl");if(b&&b.focus)b.focus()},0)}/* focus goes back to what opened the sheet, or to Add flight */
+/* an airport box with its results list. f names it ("f", "t", or "p3f" for the From of preview row 3); key is the airport it shows; sfx tells a screen reader which flight it is for */
+const apf=(f,lab,key,sfx="")=>`<div class="apf"><label for="ap-${f}">${lab}${sfx?`<span class="sr"> ${esc(sfx)}</span>`:""}</label><input id="ap-${f}" class="ap" data-ap="${f}" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="lb-${f}" aria-haspopup="listbox" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Code, city or country" value="${esc(aplab(key))}"><ul class="lb" id="lb-${f}" role="listbox" aria-label="${lab} airports${esc(sfx?" "+sfx:"")}" hidden></ul></div>`;
+const segW=l=>`<div class="seg" role="group" aria-label="Who is flying">${[0,1,2].map(w=>`<button data-w="${w}" class="${l.w===w?"on":""}">${w===2?"Both":dot(S.p[w].c)+esc(S.p[w].n)}</button>`).join("")}</div>`;
+function renderSheet(){if(ED.pv){renderPv();return}const l=ED.l,add=ED.k<0;delete CB.f;delete CB.t;
 const f=(k,lab,type="text",cls="")=>`<label class="${cls}">${lab}<input data-f="${k}" type="${type}" maxlength="${k==="note"?5000:k==="u"?4000:1000}"${type==="number"?' step="0.01" inputmode="decimal"':""}${type==="date"?' min="1900-01-01" max="2200-12-31"':""} value="${esc(l[k])}"></label>`;
 $("sheet").innerHTML=`<div class="card" role="dialog" aria-modal="true" aria-label="${add?"Add flight":"Edit flight"}"><div class="sh"><h2>${add?"Add flight":"Edit flight"}</h2><button class="x" data-a="close" aria-label="Close">×</button></div>
-<div class="seg" role="group" aria-label="Who is flying">${[0,1,2].map(w=>`<button data-w="${w}" class="${l.w===w?"on":""}">${w===2?"Both":dot(S.p[w].c)+esc(S.p[w].n)}</button>`).join("")}</div>
-${add?`<label class="paste">Paste an itinerary or confirmation email<textarea id="txt" rows="4" placeholder="Paste text from your booking email and we will find the flights, times and airports.">${esc(ED.txt)}</textarea></label><button id="imp" class="p">Import flights</button><div class="or"><span>or enter one manually</span></div>`:""}
-<div class="rt">${apf("f","From")}${apf("t","To")}<button data-a="swap" aria-label="Swap airports">⇄</button></div><div class="sr" id="aps" role="status" aria-live="polite"></div>
+${segW(l)}
+${add?`<label class="paste">Paste an itinerary or confirmation email<textarea id="txt" rows="4" placeholder="Paste text from your booking email and we will find the flights, times and airports.">${esc(ED.txt)}</textarea></label><button id="imp" class="p">Preview flights</button><p class="hint" style="margin:6px 0 0">You can check and fix each flight before it is added.</p><div class="or"><span>or enter one manually</span></div>`:""}
+<div class="rt">${apf("f","From",l.f)}${apf("t","To",l.t)}<button data-a="swap" aria-label="Swap airports">⇄</button></div><div class="sr" id="aps" role="status" aria-live="polite"></div>
 <div class="hint" id="derr" hidden>${DMSG}</div><div class="g3">${f("d","Date","date")}${f("dt","Departs","time")}${f("at","Arrives","time")}</div>
 <details${l.fn||l.al||l.px||l.note||l.u?" open":""}><summary>More details</summary><div class="g2">${f("al","Airline")}${f("fn","Flight number")}${f("fare","Fare")}${f("px","Price","number")}${f("bk","Booking","text","w2")}${f("note","Bags and change policy","text","w2")}${f("u","Link","url","w2")}</div></details>
 <div class="act">${add?"":`<button data-a="del">Delete</button>`}<span></span><button data-a="close">Cancel</button><button class="p" data-a="save"${ok()?"":" disabled"}>${add?"Add flight":"Save"}</button></div></div>`}
-$("sheet").oninput=e=>{const t=e.target;if(t.dataset&&t.dataset.ap){cbIn(t.dataset.ap,t.value);return}if(t.id==="txt"){ED.txt=t.value;return}const f=t.dataset.f;if(f&&ED){ED.l[f]=f==="px"?(t.value===""?"":parseFloat(t.value)):t.value;const b=$("sheet").querySelector("[data-a=save]");if(b)b.disabled=!ok();if(f==="d"&&!dbad(t.value)){const m=$("derr");if(m)m.hidden=true}}};
+/* ---- import preview. Paste, Preview, fix or untick, Add selected. Nothing is stored until Add selected; the pasted text itself is never stored. ----
+   ED.pv={items,total,more,cut,unread}. An item is {it (from parseImport), l (the flight, editable), why (reasons), on (ticked), chk (date to check), rep (repeat in the text), edit, touched}. */
+const PVMAX=100,fdy=dfm({weekday:"short",month:"short",day:"numeric",year:"numeric",timeZone:"UTC"}),fdl=s=>dte(s)?fdy(new Date(day(s)*DAY)):"";
+const pvDone=x=>!importIssues(x.l,x.why).length,pvCount=()=>ED&&ED.pv?ED.pv.items.filter(x=>x.on&&pvDone(x)).length:0;
+const whoName=()=>ED.l.w===2?"Both":S.p[ED.l.w].n;
+function pvStart(){const r=parseImport(ED.txt,ED.l.w,new Date()),seen=[];
+const items=r.found.slice(0,PVMAX).map(it=>{const x={it,l:{...it.flight},why:{...it.why},on:false,chk:!!it.check,rep:false,edit:false,touched:false};
+if(pvDone(x)){const fl=importFlight(x.l,it.extra);x.rep=dupOf(fl,seen);seen.push(fl);x.on=!x.rep&&!dupOf(fl,S.l)}return x});
+ED.pv={items,total:r.found.length,more:r.more,cut:r.cut,unread:r.unread};renderSheet();setTimeout(()=>{const h=$("pvh");if(h&&h.focus)h.focus()},0)}
+function pvBack(){ED.pv=null;renderSheet();setTimeout(()=>{const t=$("txt");if(t&&t.focus)t.focus()},0)}
+function pvSum(){const P=ED.pv,n=pvCount(),bad=P.items.filter(x=>!pvDone(x)).length,chk=P.items.filter(x=>x.on&&x.chk&&pvDone(x)).length;
+if(!P.items.length)return"No flights found. Try entering one manually."+(P.unread.length?" Some lines had a flight number but no airports.":"");
+return n+" of "+P.items.length+" selected."+(bad?" "+bad+(bad>1?" need":" needs")+" a fix first: use Edit.":"")+(chk?" "+chk+" with a date to check.":"")+" Flying: "+whoName()+"."}
+function pvAct(){const n=pvCount();return`<button data-a="pvback">Back to text</button><span></span><button data-a="close">Cancel</button><button class="p" data-a="pvadd"${n?"":" disabled"}>${n?"Add "+n+" flight"+(n>1?"s":""):"Add selected"}</button>`}
+function pvSync(){if(!ED||!ED.pv)return;$("pvact").innerHTML=pvAct();$("pvsum").textContent=pvSum()}
+function pvHead(k){const x=ED.pv.items[k],iss=importIssues(x.l,x.why),done=!iss.length,fl=importFlight(x.l,x.it.extra);
+const dup=done&&dupOf(fl,S.l)?"Already in this trip":done&&x.rep?"Listed twice in the text":"";
+const nd=dte(fl.d)?Math.round(day(fl.a)-day(fl.d)):0,same=x.l.d===x.it.flight.d,
+dtx=(fdl(fl.d)||"No date")+(x.it.src&&same?" (from \u201c"+x.it.src+"\u201d)":""),
+tx=!fl.dt&&!fl.at?"No times":(fl.dt?t12(fl.dt):"no departure time")+" to "+(fl.at?t12(fl.at):"no arrival time")+(nd>0?" \u00b7 arrives "+(nd===1?"next day":nd+" days later")+" ("+fd(fl.a)+")":"");
+const msg=[...(x.chk&&x.it.check?[x.it.check]:[]),...iss.filter(m=>!(x.chk&&m===x.it.check)),...(dup?[dup]:[])].map(m=>`<div class="w">${esc(m)}</div>`).join("")+x.it.notes.filter(m=>!(x.touched&&/time/i.test(m))).map(m=>`<div>${esc(m)}</div>`).join("");
+return`<label class="pvt" for="pv-${k}"><input type="checkbox" id="pv-${k}" data-pvk="${k}"${x.on&&done?" checked":""}${done?"":" disabled"} aria-describedby="pvn-${k}"><span class="pvm"><b>${esc(pc(fl.f)||"?")} to ${esc(pc(fl.t)||"?")}</b>${fl.fn?`<span>${esc(fl.fn)}</span>`:""}<span class="pvd">${esc(dtx)}</span><span class="pvd">${esc(tx)}</span></span></label><div class="pvn" id="pvn-${k}">${msg}</div><div class="pvq">From the text: \u201c${esc(x.it.line)}\u201d</div>`}
+function pvEd(k){const x=ED.pv.items[k],l=x.l,sf="for "+(x.it.flight.fn||"flight "+(k+1)),fld=(id,t,type,v)=>`<label>${t}<span class="sr"> ${esc(sf)}</span><input type="${type}" data-pvf="${id}" data-k="${k}"${type==="date"?' min="1900-01-01" max="2200-12-31"':""} value="${esc(v)}"></label>`;
+return`<div class="pvg">${fld("d","Date","date",l.d)}${fld("dt","Departs","time",l.dt)}${fld("at","Arrives","time",l.at)}</div><div class="pvg2">${apf("p"+k+"f","From",l.f,sf)}${apf("p"+k+"t","To",l.t,sf)}</div>`}
+function renderPv(){const P=ED.pv;Object.keys(CB).forEach(k=>{if(k[0]==="p")delete CB[k]});
+const rows=P.items.map((x,k)=>`<li class="pvr"><div id="pvh-${k}">${pvHead(k)}</div><button data-pvedit="${k}" aria-expanded="${x.edit}" aria-controls="pve-${k}">${x.edit?"Done":"Edit"}</button><div id="pve-${k}"${x.edit?"":" hidden"}>${x.edit?pvEd(k):""}</div></li>`).join("");
+const more=P.total>P.items.length||P.more?`<p class="hint">Showing the first ${P.items.length} of ${P.more?"more than ":""}${P.total} flights. Add these, then preview the text again to see the rest.</p>`:"";
+const un=P.unread.length?`<details><summary>Lines with a flight number we could not use (${P.unread.length})</summary><ul>${P.unread.map(u=>`<li class="un">\u201c${esc(u.line)}\u201d. ${esc(u.reason)}.</li>`).join("")}</ul></details>`:"";
+$("sheet").innerHTML=`<div class="card pvc" role="dialog" aria-modal="true" aria-labelledby="pvh" aria-describedby="pvsum"><div class="sh"><h2 id="pvh" tabindex="-1">Flights found</h2><button class="x" data-a="close" aria-label="Close">\u00d7</button></div>${segW(ED.l)}
+<p class="hint" id="pvsum" role="status" aria-live="polite">${esc(pvSum())}</p>${P.cut?'<p class="hint">Only the first 200,000 characters were read.</p>':""}<ul class="pvl">${rows}</ul>${more}${un}
+<div class="hint" id="pverr" role="alert" hidden></div><div class="sr" id="aps" role="status" aria-live="polite"></div><div class="act" id="pvact">${pvAct()}</div></div>`}
+function pvAfter(k,was){const x=ED.pv.items[k];if(pvDone(x)&&!was)x.on=!dupOf(importFlight(x.l,x.it.extra),S.l)&&!x.rep;$("pvh-"+k).innerHTML=pvHead(k);pvSync()}
+function pvField(k,f,v){const x=ED.pv.items[k];if(!x)return;const was=pvDone(x);
+if(f==="d"){x.l.d=dte(v);x.chk=false;x.why={...x.why,d:""}}else if(f==="dt"||f==="at"){x.l[f]=tim(v);x.touched=true}else return;pvAfter(k,was)}
+function pvTick(k,on){const x=ED&&ED.pv&&ED.pv.items[k];if(!x)return;x.on=!!on;pvSync()}
+function pvEditToggle(k){const x=ED.pv.items[k];x.edit=!x.edit;delete CB["p"+k+"f"];delete CB["p"+k+"t"];
+$("pve-"+k).innerHTML=x.edit?pvEd(k):"";$("pve-"+k).hidden=!x.edit;
+const b=$("sheet").querySelector(`[data-pvedit="${k}"]`);if(b){b.textContent=x.edit?"Done":"Edit";b.setAttribute("aria-expanded",String(x.edit));if(!x.edit&&b.focus)b.focus()}
+if(x.edit){const i=$("pve-"+k).querySelector("input");if(i&&i.focus)i.focus()}}
+function pvAdd(){if(!ED||!ED.pv)return;const sel=ED.pv.items.filter(x=>x.on&&pvDone(x)),err=$("pverr");if(!sel.length)return;
+if(S.l.length+sel.length>MAXL){const m="A trip can hold up to "+MAXL+" flights. It has "+S.l.length+" and you picked "+sel.length+". Untick some and try again.";err.textContent=m;err.hidden=false;toast("A trip can hold up to "+MAXL+" flights.");return}
+const w=ED.l.w,add=sel.map(x=>({...importFlight(x.l,x.it.extra),w}));S.l.push(...add);closeSheet();midDirty=true;commit("Added "+add.length+" flight"+(add.length>1?"s":"")+". Check the details.")}
+$("sheet").oninput=e=>{const t=e.target;if(t.dataset&&t.dataset.pvf!==undefined&&ED&&ED.pv){pvField(+t.dataset.k,t.dataset.pvf,t.value);return}if(t.dataset&&t.dataset.ap){cbIn(t.dataset.ap,t.value);return}if(t.id==="txt"){ED.txt=t.value;return}const f=t.dataset.f;if(f&&ED){ED.l[f]=f==="px"?(t.value===""?"":parseFloat(t.value)):t.value;const b=$("sheet").querySelector("[data-a=save]");if(b)b.disabled=!ok();if(f==="d"&&!dbad(t.value)){const m=$("derr");if(m)m.hidden=true}}};
 $("sheet").addEventListener("focusout",e=>{const t=e.target;if(ED&&t.dataset&&t.dataset.ap){if(!(e.relatedTarget&&e.relatedTarget.closest&&e.relatedTarget.closest(".lb")))cbBlur(t.dataset.ap);return}if(ED&&t.dataset&&t.dataset.f==="d"){const m=$("derr"),bi=!!(t.validity&&t.validity.badInput);if(m){m.textContent=bi?BADMSG:DMSG;m.hidden=!(bi||dbad(ED.l.d))}}});
 $("sheet").onclick=e=>{if(e.target===$("sheet")){closeSheet();return}const o=e.target.closest&&e.target.closest("[data-opt]");if(o&&o.dataset&&o.dataset.opt!==undefined&&ED){const q=(CB[o.dataset.opt]||{r:[]}).r[+o.dataset.i];if(q)cbPick(o.dataset.opt,q.code);return}const b=e.target.closest("button");if(b&&b.dataset.cp){navigator.clipboard.writeText(b.dataset.cp).then(()=>toast("Link copied"),()=>toast("Select the link and copy it"));return}if(b&&b.dataset.a==="close"&&!ED){closeSheet();return}if(!b||!ED)return;const a=b.dataset.a;
-if(b.dataset.w!==undefined){ED.l.w=+b.dataset.w;$("sheet").querySelectorAll(".seg button").forEach(x=>x.classList.toggle("on",x===b))}
+if(b.dataset.w!==undefined){ED.l.w=+b.dataset.w;$("sheet").querySelectorAll(".seg button").forEach(x=>x.classList.toggle("on",x===b));pvSync()}
 else if(a==="close")closeSheet();else if(a==="swap"){const l=ED.l;[l.f,l.t]=[l.t,l.f];renderSheet()}
 else if(a==="save"){const l=ED.l;l.px=l.px===""?0:l.px;arrDate(l);const add=ED.k<0;if(add){S.l.push(l);SEL={t:"l",k:S.l.length-1};T=win(l)[0]-.02}else S.l[ED.k]=l;closeSheet();midDirty=true;commit(add?"Flight added":"Flight saved")}
 else if(a==="del"){S.l.splice(ED.k,1);SEL=null;closeSheet();commit("Flight deleted")}
-else if(b.id==="imp"){const long=ED.txt.length>MAXT?" Only the first 200,000 characters were read.":"",r=parseTxt(ED.txt.slice(0,MAXT),ED.l.w),sk=parseTxt.skipped,skm=sk?sk+" flight"+(sk>1?"s":"")+" skipped: airport not in our list.":"";if(!r.length){toast((skm||"No flights found.")+" Try entering one manually."+long);return}if(S.l.length+r.length>MAXL){toast("A trip can hold up to "+MAXL+" flights."+long);return}S.l.push(...r);closeSheet();commit("Imported "+r.length+" flight"+(r.length>1?"s":"")+". Check the details."+(skm?" "+skm:"")+long)}};
+else if(b.id==="imp")pvStart();else if(a==="pvadd")pvAdd();else if(a==="pvback")pvBack();else if(b.dataset.pvedit!==undefined)pvEditToggle(+b.dataset.pvedit)};
+$("sheet").onchange=e=>{const t=e.target;if(t&&t.dataset&&t.dataset.pvk!==undefined&&ED&&ED.pv)pvTick(+t.dataset.pvk,t.checked)};
 document.addEventListener("keydown",e=>{if(e.key==="Escape"){if(!$("emo").hidden)$("emo").hidden=true;else if(!$("sheet").hidden)closeSheet()}});
 $("scroll").oninput=e=>{const t=e.target;if(t.dataset&&t.dataset.ap){cbIn(t.dataset.ap,t.value);return}if(t.id==="ttl"){S.title=t.value}else if(t.dataset.p!==undefined){S.p[+t.dataset.p].n=t.value;$("stat").innerHTML=status()}else if(t.dataset.e!==undefined){/* while typing, only a complete valid date is stored; anything else waits for focusout */if(!dte(t.value))return;S.ev[+t.dataset.e][t.dataset.f]=t.value;save();evChanged();return}save()};
 $("scroll").addEventListener("focusout",e=>{const t=e.target;if(t.dataset&&t.dataset.ap){if(!RO&&!(e.relatedTarget&&e.relatedTarget.closest&&e.relatedTarget.closest(".lb")))cbBlur(t.dataset.ap);return}const v=t.dataset&&S.ev[+t.dataset.e];if(!v||t.dataset.e===undefined)return;const f=t.dataset.f;

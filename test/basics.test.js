@@ -102,26 +102,30 @@ test("speed: a 200 KB ordinary email still imports its flights", () => {
   assert.ok(ms < 1000, ms + " ms");
 });
 
+// Updated for release 2 (T5): import is now two steps, Preview and then Add selected, so the test previews, reads the note in the
+// preview, then adds. The cut at 200,000 characters and its message are unchanged; the message now sits in the preview.
 test("cap: text over 200,000 characters is cut and the message says so", () => {
   const go = (txt) => {
     const app = load();
     app.exec(`S=clean(blank());norm();openSheet(-1);ED.txt=${JSON.stringify(txt)};$("sheet").onclick({target:{closest:()=>({id:"imp",dataset:{}}),dataset:{}}})`);
-    return { n: app.run("S.l.length"), msg: app.run(`$("toast").textContent`) };
+    const preview = app.run(`$("sheet").innerHTML`);
+    app.exec(`$("sheet").onclick({target:{closest:()=>({id:"",dataset:{a:"pvadd"}}),dataset:{}}})`);
+    return { n: app.run("S.l.length"), msg: app.run(`$("toast").textContent`), preview };
   };
   const exact = go(bigMail(200000));
   assert.equal(exact.n, 2);
-  assert.doesNotMatch(exact.msg, /200,000/);
+  assert.doesNotMatch(exact.preview, /200,000/);
   const over = go(bigMail(200001) + "x");
   assert.equal(over.n, 2, "the flight that ends inside the limit is kept");
-  assert.match(over.msg, /200,000 characters/);
+  assert.match(over.preview, /200,000 characters/);
   const far = go(bigMail(300000));
   assert.equal(far.n, 1);
-  assert.match(far.msg, /Imported 1 flight.*200,000 characters/);
+  assert.match(far.preview, /200,000 characters/);
+  assert.match(far.msg, /Added 1 flight/);
   const none = go("x ".repeat(150000));
   assert.equal(none.n, 0);
-  assert.match(none.msg, /No flights found.*200,000 characters/);
+  assert.match(none.preview, /No flights found.*200,000 characters/s);
 });
-
 // ---- (c) pending saves ------------------------------------------------------------------------
 const LS = "mitm.trips";
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));

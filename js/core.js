@@ -154,23 +154,23 @@ const WORDY=new Set("ACC ADD AUS BOG BUD CAN CPT DAY DEL DUB FAT FOR HAM HER IND
 const sure=(s,i)=>/\($/.test(s.slice(Math.max(0,i-3),i))||/^\)/.test(s.slice(i+3,i+5))||/^[\s,]{0,2}\d{1,2}:\d\d/.test(s.slice(i+3,i+14))||/\d{1,2}:\d\d\s?(?:[AaPp][Mm])?[\s,]{0,2}$/.test(s.slice(Math.max(0,i-16),i));
 const MN="Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec",RMO="(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)(?![a-z])",MAXT=200000;
 /* every date in the text, in order: {index,end,d}; d is "" for an impossible date. Each word is visited once, so the time stays linear. */
-function dates(s){const out=[],tok=/(\d{4}-\d{2}-\d{2})|[a-z]+/gi,mon=new RegExp(MN,"i"),real=new RegExp("^"+RMO,"i"),next=new RegExp("(?:[^\\S\\r\\n]{1,3}|-)"+RMO,"iy");
+function dates(s,now){const NOW=now===undefined?Date.now():+now,out=[],tok=/(\d{4}-\d{2}-\d{2})|[a-z]+/gi,mon=new RegExp(MN,"i"),real=new RegExp("^"+RMO,"i"),next=new RegExp("(?:[^\\S\\r\\n]{1,3}|-)"+RMO,"iy");
 const mf=/\.?(\s+)(?!\d{4}(?!\d|:\d)|\d{1,2}:\d)(\d{1,2})(?:st|nd|rd|th)?(?:,?\s+(\d{4}))?/iy;/* after the month: day, year. Never a 4-digit year or a time as the day */
-const yr=/\.?(?:(?:,?\s+|-)((?:19|20|21)\d\d|2200)(?!\d|:\d)|-(\d\d)(?![\d:]))/y;/* after a day-first month: 2027 or -27 */
-const mk=(y,mo,n)=>{let d=Date.UTC(+y||new Date().getUTCFullYear(),mo,n);if(!y&&d<Date.now()-30*DAY)d=Date.UTC(new Date().getUTCFullYear()+1,mo,n);const x=new Date(d);return x.getUTCMonth()===mo&&x.getUTCDate()===n?x.toISOString().slice(0,10):""};
+const yr=/\.?(?:(?:,?\s+|[-\/])?((?:19|20|21)\d\d|2200)(?!\d|:\d)|[-\/](\d\d)(?![\d:])|(\d\d)(?![\d:]))/y;/* after a day-first month: 2027, -27, /2027 or glued on (05FEB27) */
+const mk=(y,mo,n)=>{const Y=new Date(NOW).getUTCFullYear();let d=Date.UTC(+y||Y,mo,n);if(!y&&d<NOW-30*DAY)d=Date.UTC(Y+1,mo,n);const x=new Date(d);return x.getUTCMonth()===mo&&x.getUTCDate()===n?x.toISOString().slice(0,10):""};
 let end=0;for(let m;m=tok.exec(s);){if(m[1]){end=tok.lastIndex;out.push({index:m.index,end,d:m[1]});continue}
 const j=m[0].search(mon);if(j<0)continue;const i=m.index+j,e=tok.lastIndex,mo=MN.split("|").findIndex(x=>x.toLowerCase()===s.slice(i,i+3).toLowerCase()),isM=real.test(m[0]);
 mf.lastIndex=e;let f=mf.exec(s);if(f&&!isM&&!f[3]){next.lastIndex=mf.lastIndex;if(next.test(s))f=null}/* "Juneau 5 Feb": the 5 belongs to Feb */
 if(isM&&(!f||(/[\r\n]/.test(f[1])&&!f[3]))){/* day-first. The number must stand alone on the same line: not part of a time, price, range or flight number */
-const c=s.slice(Math.max(0,m.index-16),m.index),b=c.match(/(\d{1,2})(?:st|nd|rd|th)?(?:[^\S\r\n]{1,3}|-)$/i),p=b?c.slice(0,b.index):"",fl=p.match(/(?:^|\W)([A-Z][A-Z0-9]|[0-9][A-Z])\s?$/);
+const c=s.slice(Math.max(0,m.index-16),m.index),b=c.match(/(\d{1,2})(?:st|nd|rd|th)?(?:[^\S\r\n]{1,3}|[-\/])?$/i),p=b?c.slice(0,b.index):"",fl=p.match(/(?:^|\W)([A-Z][A-Z0-9]|[0-9][A-Z])\s?$/);
 if(b&&m.index-c.length+b.index>=end&&!/[\w$+]$|\d[:.,\/-]$/.test(p)&&!(fl&&!/^(AM|PM|ON)$/.test(fl[1]))){yr.lastIndex=e;const y=yr.exec(s);
-if(y||m[0]!=="may"){end=tok.lastIndex=y?yr.lastIndex:e;out.push({index:m.index-c.length+b.index,end,d:mk(y&&(y[1]||"20"+y[2]),mo,+b[1])});continue}}}
+if(y||m[0]!=="may"){end=tok.lastIndex=y?yr.lastIndex:e;out.push({index:m.index-c.length+b.index,end,d:mk(y&&(y[1]||"20"+(y[2]||y[3])),mo,+b[1])});continue}}}
 if(f){end=tok.lastIndex=mf.lastIndex;out.push({index:i,end,d:mk(f[3],mo,+f[2])})}}return out}
-function parseTxt(t,who){parseTxt.skipped=0;
 const to24=(h,m,ap)=>{h=+h;if(ap){ap=ap.toLowerCase();if((h>=1&&h<=12)||(h===0&&ap==="am"))h=h%12+(ap==="pm"?12:0);else if(!(ap==="pm"&&h>12&&h<24))return""}return String(h).padStart(2,"0")+":"+m};
 const onMo=new RegExp("^(?:[^\\S\\r\\n]{1,3}|-)"+RMO,"i");/* "ON 05 FEB" is a date, not flight ON05 */
-const F=[...t.matchAll(/\b([A-Z][A-Z0-9]|[0-9][A-Z])\s?(\d{2,4})\b/g)].filter(m=>!/^(AM|PM)$/.test(m[1])&&!(m[1]==="ON"&&onMo.test(t.slice(m.index+m[0].length,m.index+m[0].length+16)))),out=[],DS=dates(t);let di=0;
 const TR=/\b(\d{1,2}):(\d{2})\s?([AaPp][Mm])?/g;
+function parseTxt(t,who){parseTxt.skipped=0;
+const F=[...t.matchAll(/\b([A-Z][A-Z0-9]|[0-9][A-Z])\s?(\d{2,4})\b/g)].filter(m=>!/^(AM|PM)$/.test(m[1])&&!(m[1]==="ON"&&onMo.test(t.slice(m.index+m[0].length,m.index+m[0].length+16)))),out=[],DS=dates(t);let di=0;
 F.forEach((m,i)=>{const st=m.index,en=i+1<F.length?F[i+1].index:t.length;let ch=t.slice(st,en);while(di<DS.length&&DS[di].index<st)di++;
 const here=[];for(let x=di;x<DS.length&&DS[x].index<en;x++)if(DS[x].end<=en)here.push(DS[x]);const t0=[...ch.matchAll(TR)];
 if(t0.length>1){const cut=here.find(x=>x.index-st>t0[1].index);if(cut)ch=ch.slice(0,cut.index-st)}
@@ -182,6 +182,70 @@ if(tm.length<2||!dte(d))return;if(ap.length<2){parseTxt.skipped++;return}/* a da
 const l={w:who,f:ap[0],t:ap[1],d,a:d,dt:to24(tm[0][1],tm[0][2],tm[0][3]),at:to24(tm[1][1],tm[1][2],tm[1][3]),al:AL[m[1]]||"",fn:m[1]+m[2],fare:"",px:px?parseFloat(px[1].replace(/,/g,"")):0,bk:"",note:"",u:""};
 if(!tim(l.dt)||!tim(l.at))return;/* an impossible time (24:10, 9:75) or date (2027-99-05) skips this flight */
 if(l.f&&l.t&&l.f!==l.t){arrDate(l);out.push(l)}});return out}
+/* ---- import with a preview ----
+   parseImport(text,who,now) reads pasted text and stores nothing. It returns {found,unread,more,cut}:
+   found: one entry per flight number that has an airport or two times: {flight,line,src,check,why,notes,extra}.
+     flight is a complete-looking flight object, but a field it could not read stays "" and why[f|t|d] says what is missing, so the page can list it and let a person fix it.
+     check is "Check the date. ..." when the text allows two readings of the date; src is the text the date came from; extra is days added by "+1" or "next day".
+   unread: flight numbers with a date or a time but no airport at all, {line,reason}. more: there were over IMPMAX flights. cut: the text was longer than MAXT.
+   A date is never guessed: 05/02/2027 (day or month first) is left empty with a check message. "05 Feb 27" keeps its reading (Feb 27) but is marked. */
+const IMPMAX=2000,NOTCODE=new Set("MON TUE WED THU FRI SUN JAN FEB APR JUN JUL SEP OCT NOV USD CAD EUR GBP AUD MXN THE AND PDF ETA NON TKT REF PNR GMT UTC EST PST CST MST EDT PDT CDT MDT LCL ARR DEP AIR".split(" "));
+const vd=(y,mo,d)=>{const x=new Date(Date.UTC(y,mo,d));return x.getUTCFullYear()===y&&x.getUTCMonth()===mo&&x.getUTCDate()===d?x.toISOString().slice(0,10):""};
+const dm=s=>+s.slice(8)+" "+MN.split("|")[+s.slice(5,7)-1]+" "+s.slice(0,4);
+/* all-number dates with a 4-digit year: 05/02/2027, 5.2.2027, 5-2-2027, 2027/02/05. Two readings (day first or month first) both possible: d is "" and amb holds both. */
+function numDates(s){const out=[],re=/(?<![\w\/.:-])(?:(\d{1,2})([\/.-])(\d{1,2})\2(\d{4})|(\d{4})([\/.])(\d{1,2})\6(\d{1,2}))(?![\w:\/]|[.-]\d)/g;
+for(let m;m=re.exec(s);){const index=m.index,end=index+m[0].length;
+if(m[5]){out.push({index,end,d:vd(+m[5],+m[7]-1,+m[8])});continue}
+const A=+m[1],B=+m[3],y=+m[4],r1=vd(y,B-1,A),r2=vd(y,A-1,B);
+out.push(r1&&r2&&r1!==r2?{index,end,d:"",amb:[r1,r2]}:{index,end,d:r1||r2})}return out}
+/* the text a date came from, and a "Check the date" message when it can be read two ways ("05 Feb 27": Feb 27, or 5 Feb 2027) */
+function dcheck(t,e){let src=t.slice(e.index,Math.min(e.end,e.index+40));const say=(a,b)=>"Check the date. "+src+" could be "+dm(a)+" or "+dm(b)+".";
+if(e.amb)return{src,check:say(e.amb[0],e.amb[1])};
+const m=e.d&&/^[A-Za-z]+\.?\s+(\d{1,2})(?:st|nd|rd|th)?$/.exec(t.slice(e.index,e.end));
+if(m){const pre=t.slice(Math.max(0,e.index-8),e.index),b=/(\d{1,2})(?:st|nd|rd|th)?(?:[^\S\r\n]{1,3}|-)$/.exec(pre);
+if(b&&!/[\w$+:.,\/-]$/.test(pre.slice(0,b.index))){const alt=vd(2000+ +m[1],+e.d.slice(5,7)-1,+b[1]);src=pre.slice(b.index)+t.slice(e.index,e.end);if(alt&&alt!==e.d)return{src,check:say(e.d,alt)}}}
+return{src,check:""}}
+const LCITY=Object.keys(LEGACY).map(n=>[n,n.toLowerCase()]);
+const routeNear=(s,i)=>/^\s*(?:-+>?|\u2013|\u2014|\u2192|>|[Tt][Oo])\s*[A-Z]{3}\b/.test(s.slice(i+3,i+16))||/[A-Z]{3}\s*(?:-+>?|\u2013|\u2014|\u2192|>|[Tt][Oo])\s*$/.test(s.slice(Math.max(0,i-16),i));
+function parseImport(text,who,now){const raw=typeof text==="string"?text:"",cut=raw.length>MAXT,t=raw.slice(0,MAXT),w=[0,1,2].includes(who)?who:2,NOW=now&&isFinite(+now)?+now:Date.now(),found=[],unread=[];let more=false;
+const DS=[...dates(t,NOW),...numDates(t)].sort((p,q)=>p.index-q.index);
+const F=[...t.matchAll(/\b([A-Z][A-Z0-9]|[0-9][A-Z])\s?(\d{2,4})\b/g)].filter(m=>!/^(AM|PM)$/.test(m[1])&&!(m[1]==="ON"&&onMo.test(t.slice(m.index+m[0].length,m.index+m[0].length+16))));let di=0;
+const show=s=>{s=s.slice(0,300).replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028\u2029\u202a-\u202e\u2066-\u2069\ufeff]+/g," ").replace(/\s+/g," ").trim();return s.length>80?s.slice(0,80)+"\u2026":s};
+F.forEach((m,i)=>{const st=m.index,en=i+1<F.length?F[i+1].index:t.length;let ch=t.slice(st,en);while(di<DS.length&&DS[di].index<st)di++;
+if(found.length>=IMPMAX){more=true;return}
+const here=[];for(let x=di;x<DS.length&&DS[x].index<en;x++)if(DS[x].end<=en)here.push(DS[x]);const t0=[...ch.matchAll(TR)];
+if(t0.length>1){const c=here.find(x=>x.index-st>t0[1].index);if(c)ch=ch.slice(0,c.index-st)}
+const tm=[...ch.matchAll(TR)],own=here.find(x=>!tm.length||x.index-st<tm[0].index),prev=DS[di-1]&&DS[di-1].end>st?DS[di-2]:DS[di-1],D=own||prev||null;
+/* airports: codes first; a code we do not know counts only with a sign (brackets, next to a time, or in a route like XYZ-PHX). A city name is used only when the line has no code at all. */
+const hs=here.filter(x=>x.end<=st+ch.length);let hp=0,ap=[];
+for(const x of ch.matchAll(/\b[A-Z]{3}\b/g)){const c=x[0],pos=st+x.index;while(hp<hs.length&&hs[hp].end<=pos)hp++;if(hp<hs.length&&hs[hp].index<=pos)continue;/* a month in a date is not an airport */
+if(place(c)){if(!WORDY.has(c)||sure(ch,x.index))ap.push({c})}else if(!NOTCODE.has(c)&&(sure(ch,x.index)||routeNear(ch,x.index)))ap.push({c,unk:true})}
+ap=ap.filter((x,j)=>!j||x.c!==ap[j-1].c);
+if(!ap.length){const low=ch.toLowerCase(),pos=[];for(const[n,ln]of LCITY){const j=low.indexOf(ln);if(j>=0)pos.push({j,c:LEGACY[n],amb:!!(place(LEGACY[n])||{}).multi})}pos.sort((p,q)=>p.j-q.j);ap=pos}
+const line=show(ch.slice(0,300).replace(/\n[^\S\n]*[A-Za-z ]{0,12}$/,""));/* the words that start the next line ("Flight UA 321") are not part of this one */
+if(!ap.length&&tm.length<2){if((own||tm.length)&&unread.length<20)unread.push({line,reason:"No airports found"});return}
+const why={},notes=[],fl={f:"",t:""};
+["f","t"].forEach((k,j)=>{const x=ap[j];if(!x)why[k]=ap.length?"Only one airport found":"No airports found";else if(x.unk)why[k]="Unknown airport "+x.c;else if(x.amb)why[k]="Which airport? Use a code";else fl[k]=x.c});
+if(ap.length>2)notes.push("More than two airports in this line. Check From and To.");
+const px=ch.match(/\$\s?([\d,]+\.\d{2})/),pxn=px?parseFloat(px[1].replace(/,/g,"")):0;
+const dt=tm[0]?to24(tm[0][1],tm[0][2],tm[0][3]):"",at=tm[1]?to24(tm[1][1],tm[1][2],tm[1][3]):"";
+if(!tm.length)notes.push("No times found. They stay empty.");else if(tm.length===1)notes.push("No arrival time found. It stays empty.");else if(tm.length>2)notes.push("More than two times in this line. Check them.");
+if(tm[0]&&!tim(dt))notes.push("The departure time is not valid, so it stays empty.");if(tm[1]&&!tim(at))notes.push("The arrival time is not valid, so it stays empty.");
+let extra=0;if(tm[1]){const e1=tm[1].index+tm[1][0].length,nx=/^[\s(,]{0,3}(?:\+\s?(\d)\b|(?:next|following)\s+day|day\s?\+\s?(\d)\b)/i.exec(ch.slice(e1,e1+24));if(nx)extra=Math.min(3,nx[1]!==undefined?+nx[1]:nx[2]!==undefined?+nx[2]:1)}
+let d="",src="",check="";
+if(D){const c=dcheck(t,D);src=c.src;check=c.check;if(D.d){if(dte(D.d))d=D.d;else why.d="Date out of range"}else if(D.amb)why.d=check;else why.d="That date does not exist";if(!own&&D)notes.push("The date was taken from earlier in the text.")}else why.d="No date found";
+found.push({flight:{w,f:fl.f,t:fl.t,d,a:d,dt:tim(dt),at:tim(at),al:AL[m[1]]||"",fn:m[1]+m[2],fare:"",px:isFinite(pxn)&&pxn<1e9?pxn:0,bk:"",note:"",u:""},line,src,check,why,notes,extra})});
+return{found,unread,more,cut}}
+/* the flight as it will be stored: arrival date from the time zones, and "+1" or "next day" from the text */
+function importFlight(l,extra){const o={...l};o.a=o.d;if(!dte(o.d))return o;
+if(o.dt&&o.at&&place(o.f)&&place(o.t))arrDate(o);const n=day(o.d)+(+extra||0);if(day(o.a)<n)o.a=iso(n);return o}
+/* what still stops a found flight from being added; [] means it is complete. why holds the reasons parseImport gave. */
+function importIssues(l,why){const w=why||{},o=[],a=place(l.f),b=place(l.t);
+if(!a)o.push(w.f||"From airport missing");if(!b)o.push(w.t||"To airport missing");if(a&&b&&a.code===b.code)o.push("From and To are the same");
+if(!dte(l.d))o.push(w.d||"Date missing");return o}
+/* is this flight (complete) already in list: same flight number and date, or same route, date and time. Spaces and capitals in the number do not matter. */
+const fnk=s=>String(s||"").replace(/\s+/g,"").toUpperCase();
+function dupOf(l,list){const fn=fnk(l.fn),f=pc(l.f),t=pc(l.t);for(const x of list)if((fn&&fnk(x.fn)===fn&&x.d===l.d)||(f&&t&&pc(x.f)===f&&pc(x.t)===t&&x.d===l.d&&(x.dt||"")===(l.dt||"")))return true;return false}
 const enc=()=>btoa(unescape(encodeURIComponent(JSON.stringify(S)))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
 const dec=h=>JSON.parse(decodeURIComponent(escape(atob(h.replace(/-/g,"+").replace(/_/g,"/")))));
 /* Map: the pure maths of the world map. The page only draws. Longitudes are wrapped around a centre so a trip over the date line is drawn the short way. */
