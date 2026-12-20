@@ -49,7 +49,7 @@ test("parseTxt never turns an impossible value into a different valid one", () =
   for (const d of ["Feb 30, 2027", "Jan 45 2027", "Dec 99 2027"]) assert.equal(go(line(d, "10:00 AM", "4:00 PM")).length, 0, d);
   assert.equal(go(line("2027-02-05", "25:10 PM", "4:00 PM")).length, 0);
   assert.equal(go(line("2027-02-05", "99:10 AM", "4:00 PM")).length, 0);
-  assert.equal(go(line("2027-02-05", "10:00 AM", "0:30 AM")).length, 0);
+  assert.equal(go(line("2027-02-05", "10:00 AM", "0:30 AM"))[0].at, "00:30"); // hour 0 with AM is midnight (G4)
   const t = go(line("2027-02-05", "12:05 AM", "12:05 PM"));
   assert.deepEqual([t[0].dt, t[0].at], ["00:05", "12:05"]);
   assert.equal(go(line("Feb 29, 2028", "10:00 AM", "4:00 PM"))[0].d, "2028-02-29");

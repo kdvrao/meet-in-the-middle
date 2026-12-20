@@ -31,6 +31,7 @@ function makeEl() {
 function load(opts = {}) {
   const els = new Map();
   const getEl = (id) => { if (!els.has(id)) els.set(id, makeEl()); return els.get(id); };
+  const rafQ = []; // with opts.manualRaf, animation frames wait here until flushRaf() (a hidden browser tab never runs them)
   const mem = new Map(Object.entries(opts.storage || {}));
   const ctx = {
     document: { getElementById: getEl, addEventListener() {}, querySelector: () => makeEl(), querySelectorAll: () => [], body: { className: "" } },
@@ -38,7 +39,7 @@ function load(opts = {}) {
     location: { hash: opts.hash || "", origin: "https://example.test", pathname: "/meet-in-the-middle/" },
     history: { replaceState() {} },
     matchMedia: () => ({ matches: false }),
-    requestAnimationFrame: (fn) => { fn(0); return 0; },
+    requestAnimationFrame: (fn) => { if (opts.manualRaf) { rafQ.push(fn); return 0; } fn(0); return 0; },
     addEventListener() {}, confirm: () => true, navigator: {},
     innerWidth: 1000, innerHeight: 700,
     btoa: (s) => Buffer.from(s, "latin1").toString("base64"),
@@ -51,6 +52,7 @@ function load(opts = {}) {
   return {
     ctx,
     storage: mem,
+    flushRaf: () => { while (rafQ.length) rafQ.shift()(0); },
     // run code in the app's own scope (sees its const/let bindings); result is returned as plain JSON data
     run: (code) => { const r = vm.runInContext(`JSON.stringify((()=>{return ${code}})())`, ctx); return r === undefined ? undefined : JSON.parse(r); },
     exec: (code) => vm.runInContext(code, ctx),

@@ -206,7 +206,11 @@ function bez(l,p){const[x0,y0]=px(l.f),[x1,y1]=px(l.t);const ex=x1-x0,ey=y1-y0,l
 const q=1-p,x=q*q*x0+2*q*p*cx+p*p*x1,y=q*q*y0+2*q*p*cy+p*p*y1;
 const dx=2*q*(cx-x0)+2*p*(x1-cx),dy=2*q*(cy-y0)+2*p*(y1-cy);return{x,y,r:Math.atan2(dy,dx)*180/Math.PI,cx,cy}}
 /* range(): the days the scrubber, play and the strip cover. Longer than MAXD days is cut to the busiest MAXD-day stretch (stored flights are untouched). */
-function range(){if(!S.l.length){const n=Math.floor(Date.now()/DAY);return[n,n+7]}
+/* no flights: today..today+7 joined with the event days when that fits in MAXD, otherwise the days from the first event (at least 8, at most MAXD+1) */
+function noFl(){const n=Math.floor(Date.now()/DAY),E=S.ev.map(v=>[day(v.d),Math.max(day(v.d),day(v.e||v.d))]).filter(x=>isFinite(x[0])&&isFinite(x[1]));
+if(!E.length)return{a:n,b:n+7,cut:false};const lo=Math.min(n,...E.map(x=>x[0])),hi=Math.max(n+7,...E.map(x=>x[1]));
+if(hi-lo<=MAXD)return{a:lo,b:hi,cut:false};const a=Math.min(...E.map(x=>x[0])),b=Math.max(...E.map(x=>x[1]),a+7);return b-a>MAXD?{a,b:a+MAXD,cut:true}:{a,b,cut:false}}
+function range(){if(!S.l.length){const r=noFl();return[r.a,r.b]}
 return derived().rg}
 const fmtT=t=>new Date(t*DAY).toLocaleString("en",{weekday:"short",month:"short",day:"numeric",hour:"numeric",minute:"2-digit",timeZone:"UTC"});
 
@@ -334,7 +338,7 @@ function status(){return S.p.map((p,i)=>{const w=where(i,T);if(!w)return"";retur
 const active=()=>{const lv=new Set(S.p.map((p,i)=>{const w=where(i,T);return w&&w.leg}));return S.l.map((l,k)=>lv.has(l)?k:"").join()};
 function span(){const D=derived(),[a,b]=range(),E0=S.ev.map(v=>({v,s0:day(v.d),e0:Math.max(day(v.d),day(v.e||v.d))})).filter(x=>isFinite(x.s0)&&isFinite(x.e0)).sort((p,q)=>p.s0-q.s0);
 let a2=Math.min(a,...E0.map(x=>x.s0)),b2=Math.max(b,...E0.map(x=>x.e0)),cut=D.cut;
-if(!S.l.length&&E0.length){a2=E0[0].s0;b2=Math.max(...E0.map(x=>x.e0));cut=false;if(b2-a2>MAXD){b2=a2+MAXD;cut=true}}/* no flights: draw around the events */
+if(!S.l.length){a2=a;b2=b;cut=noFl().cut}/* no flights: range() already holds the days drawn */
 else if(b2-a2>MAXD){a2=a;b2=b;cut=true}/* never draw more than about MAXD days; event bars are clamped to what is drawn */
 return{a,b,a2,b2,cut,E0}}
 /* the one source of the days the strip draws; sync() keeps T inside it so a click on any drawn day keeps that day */
@@ -361,7 +365,7 @@ const sc=$("scroll"),y=sc.scrollTop;sc.innerHTML=h;sc.scrollTop=y;if(RO)sc.query
 const AL={AC:"Air Canada",DL:"Delta",UA:"United",AA:"American",WN:"Southwest",B6:"JetBlue",AS:"Alaska",F9:"Frontier",NK:"Spirit",WS:"WestJet",BA:"British Airways",AF:"Air France",LH:"Lufthansa"};
 const MO=/(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?\s+(\d{1,2})(?:st|nd|rd|th)?(?:,?\s+(\d{4}))?/i;
 function parseTxt(t,who){const byCode={};for(const[n,v]of Object.entries(C))byCode[v[3]]=n;
-const to24=(h,m,ap)=>{h=+h;if(ap){ap=ap.toLowerCase();if(h>=1&&h<=12)h=h%12+(ap==="pm"?12:0);else if(!(ap==="pm"&&h>12&&h<24))return""}return String(h).padStart(2,"0")+":"+m};
+const to24=(h,m,ap)=>{h=+h;if(ap){ap=ap.toLowerCase();if((h>=1&&h<=12)||(h===0&&ap==="am"))h=h%12+(ap==="pm"?12:0);else if(!(ap==="pm"&&h>12&&h<24))return""}return String(h).padStart(2,"0")+":"+m};
 const pd=s=>{let m=s.match(/\d{4}-\d{2}-\d{2}/);if(m)return m[0];m=s.match(MO);if(!m)return"";const mo="jan feb mar apr may jun jul aug sep oct nov dec".split(" ").indexOf(m[1].toLowerCase()),y=+m[3]||new Date().getUTCFullYear();
 let d=Date.UTC(y,mo,+m[2]);if(!m[3]&&d<Date.now()-30*DAY)d=Date.UTC(y+1,mo,+m[2]);const x=new Date(d);if(x.getUTCMonth()!==mo||x.getUTCDate()!==+m[2])return"";return x.toISOString().slice(0,10)};
 const F=[...t.matchAll(/\b([A-Z][A-Z0-9]|[0-9][A-Z])\s?(\d{2,4})\b/g)].filter(m=>!/^(AM|PM)$/.test(m[1])),out=[];
@@ -384,7 +388,7 @@ const fl=derived().sorted.filter(l=>l.f===n||l.t===n).map(l=>`<div>${l.t===n?"Ar
 c.innerHTML=`<button class="x" data-x aria-label="Close">×</button><b>${esc(n)} (${C[n][3]})</b><div>${here.length?here.join(" and ")+" here now":"Nobody here right now"}</div>${fl}`;c.hidden=false}
 $("fcall").onclick=e=>{if(e.target.closest("[data-x]"))select(null)};
 $("chip").onclick=e=>{if(e.target.closest("[data-x]"))select(null)};
-const dbad=d=>!!d&&!dte(d),DMSG="Use a date between 1900 and 2200.";
+const dbad=d=>!!d&&!dte(d),DMSG="Use a date between 1900 and 2200.",BADMSG="That date isn't complete or doesn't exist.";
 function ok(){const l=ED.l;return l.f&&l.t&&l.f!==l.t&&dte(l.d)&&l.dt&&l.at}
 function openSheet(k){if(k<0&&S.l.length>=MAXL){toast("A trip can hold up to "+MAXL+" flights.");return}const sd=derived().sorted,p=sd[sd.length-1];ED={k,txt:"",l:k>=0?{...S.l[k]}:{w:2,f:p?p.t:"Atlanta",t:"",d:p?p.a:"",dt:"",at:"",al:"",fn:"",fare:"",px:"",bk:"",note:"",u:""}};renderSheet();$("sheet").hidden=false;setTimeout(()=>{const f=$("sheet").querySelector("textarea,select");if(f)f.focus()},0)}
 function closeSheet(){$("sheet").hidden=true;ED=null}
@@ -399,7 +403,7 @@ ${add?`<label class="paste">Paste an itinerary or confirmation email<textarea id
 <details${l.fn||l.al||l.px||l.note||l.u?" open":""}><summary>More details</summary><div class="g2">${f("al","Airline")}${f("fn","Flight number")}${f("fare","Fare")}${f("px","Price","number")}${f("bk","Booking","text","w2")}${f("note","Bags and change policy","text","w2")}${f("u","Link","url","w2")}</div></details>
 <div class="act">${add?"":`<button data-a="del">Delete</button>`}<span></span><button data-a="close">Cancel</button><button class="p" data-a="save"${ok()?"":" disabled"}>${add?"Add flight":"Save"}</button></div></div>`}
 $("sheet").oninput=e=>{const t=e.target;if(t.id==="txt"){ED.txt=t.value;return}const f=t.dataset.f;if(f&&ED){ED.l[f]=f==="px"?(t.value===""?"":parseFloat(t.value)):t.value;const b=$("sheet").querySelector("[data-a=save]");if(b)b.disabled=!ok();if(f==="d"&&!dbad(t.value)){const m=$("derr");if(m)m.hidden=true}}};
-$("sheet").addEventListener("focusout",e=>{const t=e.target;if(ED&&t.dataset&&t.dataset.f==="d"){const m=$("derr");if(m)m.hidden=!dbad(ED.l.d)}});
+$("sheet").addEventListener("focusout",e=>{const t=e.target;if(ED&&t.dataset&&t.dataset.f==="d"){const m=$("derr"),bi=!!(t.validity&&t.validity.badInput);if(m){m.textContent=bi?BADMSG:DMSG;m.hidden=!(bi||dbad(ED.l.d))}}});
 $("sheet").onclick=e=>{if(e.target===$("sheet")){closeSheet();return}const b=e.target.closest("button");if(b&&b.dataset.cp){navigator.clipboard.writeText(b.dataset.cp).then(()=>toast("Link copied"),()=>toast("Select the link and copy it"));return}if(b&&b.dataset.a==="close"&&!ED){closeSheet();return}if(!b||!ED)return;const a=b.dataset.a;
 if(b.dataset.w!==undefined){ED.l.w=+b.dataset.w;$("sheet").querySelectorAll(".seg button").forEach(x=>x.classList.toggle("on",x===b))}
 else if(a==="close")closeSheet();else if(a==="swap"){const l=ED.l;[l.f,l.t]=[l.t,l.f];renderSheet()}
@@ -407,12 +411,15 @@ else if(a==="save"){const l=ED.l;l.px=l.px===""?0:l.px;arrDate(l);const add=ED.k
 else if(a==="del"){S.l.splice(ED.k,1);SEL=null;closeSheet();commit("Flight deleted")}
 else if(b.id==="imp"){const r=parseTxt(ED.txt,ED.l.w);if(!r.length){toast("No flights found. Try entering one manually.");return}if(S.l.length+r.length>MAXL){toast("A trip can hold up to "+MAXL+" flights.");return}S.l.push(...r);closeSheet();commit("Imported "+r.length+" flight"+(r.length>1?"s":"")+". Check the details.")}};
 document.addEventListener("keydown",e=>{if(e.key==="Escape"){if(!$("emo").hidden)$("emo").hidden=true;else if(!$("sheet").hidden)closeSheet()}});
-$("scroll").oninput=e=>{const t=e.target;if(t.id==="ttl"){S.title=t.value}else if(t.dataset.p!==undefined){S.p[+t.dataset.p].n=t.value;$("stat").innerHTML=status()}else if(t.dataset.e!==undefined){/* while typing, only a complete valid date is stored; anything else waits for focusout */if(!dte(t.value))return;S.ev[+t.dataset.e][t.dataset.f]=t.value;save();drawStrip();return}save()};
+$("scroll").oninput=e=>{const t=e.target;if(t.id==="ttl"){S.title=t.value}else if(t.dataset.p!==undefined){S.p[+t.dataset.p].n=t.value;$("stat").innerHTML=status()}else if(t.dataset.e!==undefined){/* while typing, only a complete valid date is stored; anything else waits for focusout */if(!dte(t.value))return;S.ev[+t.dataset.e][t.dataset.f]=t.value;save();evChanged();return}save()};
 $("scroll").addEventListener("focusout",e=>{const t=e.target,v=t.dataset&&S.ev[+t.dataset.e];if(!v||t.dataset.e===undefined)return;const f=t.dataset.f;
-if(t.value===""){v[f]="";save()}else if(!dte(t.value)){toast(DMSG);t.value=v[f]}drawStrip()});
+/* a half-typed or impossible date reads as "" with badInput: keep the stored date. Only a truly empty field clears. */
+if(t.validity&&t.validity.badInput){toast(BADMSG);t.value="";t.value=v[f]}
+else if(t.value===""){if(v[f]!==""){v[f]="";save();/* redraw after the click that may have caused this focusout, or it is lost */setTimeout(evChanged,700)}}
+else if(!dte(t.value)){toast(DMSG);t.value=v[f]}});
 $("scroll").onchange=e=>{if(e.target.dataset.p!==undefined){drawStrip();drawSide()}};
-$("scroll").onclick=e=>{const t=e.target,eb=t.closest("[data-emo]");if(eb){if(!RO)openEmo(+eb.dataset.emo,eb);return}const pe=t.closest("[data-pe]");if(pe){if(!RO)openPick("pe",+pe.dataset.pe,pe);return}const sw=t.closest("[data-sw]");if(sw){const tg=sw.dataset.sw==="t";if(!RO)openPick(tg?"tc":"pc",tg?0:+sw.dataset.sw,sw);return}if(t.id==="addev"){if(S.ev.length>=MAXE){toast("A trip can hold up to "+MAXE+" events.");return}const n=iso(Math.floor(T));S.ev.push({n:"",d:n,e:n,m:"📌"});save();drawStrip();drawSide();const eb=$("scroll").querySelector(`[data-emo="${S.ev.length-1}"]`);if(eb){if(eb.scrollIntoView)eb.scrollIntoView({block:"nearest"});openEmo(S.ev.length-1,eb)}return}
-if(t.dataset.x!==undefined){S.ev.splice(+t.dataset.x,1);save();drawStrip();drawSide();return}
+$("scroll").onclick=e=>{const t=e.target,eb=t.closest("[data-emo]");if(eb){if(!RO)openEmo(+eb.dataset.emo,eb);return}const pe=t.closest("[data-pe]");if(pe){if(!RO)openPick("pe",+pe.dataset.pe,pe);return}const sw=t.closest("[data-sw]");if(sw){const tg=sw.dataset.sw==="t";if(!RO)openPick(tg?"tc":"pc",tg?0:+sw.dataset.sw,sw);return}if(t.id==="addev"){if(S.ev.length>=MAXE){toast("A trip can hold up to "+MAXE+" events.");return}const n=iso(Math.floor(T));S.ev.push({n:"",d:n,e:n,m:"📌"});save();evChanged();drawSide();const eb=$("scroll").querySelector(`[data-emo="${S.ev.length-1}"]`);if(eb){if(eb.scrollIntoView)eb.scrollIntoView({block:"nearest"});openEmo(S.ev.length-1,eb)}return}
+if(t.dataset.x!==undefined){S.ev.splice(+t.dataset.x,1);save();evChanged();drawSide();return}
 if(t.dataset.act==="edit"){openSheet(+t.dataset.k);return}
 const r=t.closest(".row");if(r&&!t.closest("a")){const k=+r.dataset.k;if(SEL&&SEL.t==="l"&&SEL.k===k)select(null);else{T=win(S.l[k])[0]-.02;sync(false);select({t:"l",k})}}};
 $("scroll").onkeydown=e=>{if((e.key==="Enter"||e.key===" ")&&e.target.classList.contains("row")){e.preventDefault();e.target.click()}};
@@ -437,6 +444,8 @@ if(kd==="ev"){if(!S.ev[k])return;S.ev[k].m=m}else if(kd==="pe")S.p[k].e=m;else i
 p.hidden=true;save();thumb.s=null;midDirty=true;drawStrip();drawSide();sync(false)}
 $("emo").onclick=e=>{const b=e.target.closest("[data-m]");if(b)setEmo(b.dataset.m)};
 document.addEventListener("pointerdown",e=>{if(!$("emo").hidden&&!e.target.closest("#emo,[data-emo],[data-pe],[data-sw]"))$("emo").hidden=true});
+/* the scrubber limits follow range(); call after events change (it redraws the strip, not the side panel) */
+function evChanged(){const[a,b]=range(),s=$("scrub"),sp=span();s.min=a;s.max=b;s.step=.01;T=Math.min(Math.max(T,sp.a2),sp.b2);drawStrip();sync.k=Math.floor(T)+"|"+active();sync(false)}
 function sync(full=true){const[a,b]=range(),s=$("scrub"),sp=span();T=Math.min(Math.max(T,sp.a2),sp.b2);if(full){s.min=a;s.max=b;s.step=.01}s.value=T;thumb();
 $("now").textContent=fmtT(T);$("stat").innerHTML=status();drawMap(full);
 const k=Math.floor(T)+"|"+active();if(full||k!==sync.k){sync.k=k;drawStrip();drawSide();showChip()}
@@ -455,8 +464,9 @@ const svt=t=>{const e=$("sv");if(e)e.textContent=t};
 function save(){if(RO||CUR==null)return;svt("Saving...");clearTimeout(svT);svT=setTimeout(()=>{try{const a=loadAll(),t=a.find(x=>x.id===CUR);if(t){t.title=S.title;t.data=S;t.updated=Date.now();storeAll(a)}svt("Saved on this device")}catch(e){svt("Could not save")}},400)}
 const enc=()=>btoa(unescape(encodeURIComponent(JSON.stringify(S)))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
 const dec=h=>JSON.parse(decodeURIComponent(escape(atob(h.replace(/-/g,"+").replace(/_/g,"/")))));
-function enterTrip(bar){document.body.className="trip"+(RO?" ro":"");$("screen").hidden=true;$("bar2").innerHTML=bar;SEL=null;fitKey="";drawMap.hk=null;thumb.s=null;sync.k=null;closeSheet();
-requestAnimationFrame(()=>{sizeMap(true);T=range()[0]+1;drawStrip();sync(true)})}
+function enterTrip(bar){document.body.className="trip"+(RO?" ro":"");$("screen").hidden=true;$("bar2").innerHTML=bar;SEL=null;fitKey="";drawMap.hk=null;thumb.s=null;sync.k=null;closeSheet();playing=false;$("play").innerHTML=PL;
+T=range()[0]+1;drawStrip();sync(true);/* reset now: a browser may not run animation frames (hidden tab), so the new trip must not wait for one */
+requestAnimationFrame(()=>{sizeMap(true);sync(true)})}
 function showHome(){document.body.className="home";const sc=$("screen");sc.hidden=false;const list=loadAll().filter(t=>t&&typeof t==="object").map(t=>({id:+t.id||0,title:t.title,updated:+t.updated||0})).sort((a,b)=>b.updated-a.updated);
 sc.innerHTML=`<div class="hcard panel"><div class="hh2"><div><div class="brand">Meet in the Middle</div><div class="sub2">Plan trips between the people you miss</div></div></div><h3>Your trips</h3><div class="tl">${list.map(t=>`<div class="tc" data-id="${t.id}" tabindex="0" role="button"><div><b>${esc(t.title)}</b><span>Updated ${new Date(t.updated).toLocaleDateString("en",{month:"short",day:"numeric"})}</span></div><button class="x" data-del="${t.id}" aria-label="Delete trip">×</button></div>`).join("")||'<div class="empty"><b>Start your first trip</b><p>Add flights, see where each of you is on a shared map and calendar, then send a link. Trips are saved in this browser.</p></div>'}</div><div class="act2"><button class="p" id="nt">New trip</button><button id="ex">See an example</button></div></div>`;
 const mk=d=>{const a=loadAll(),id=Date.now();a.push({id,title:d.title,data:d,updated:id});storeAll(a);openTrip(id)};
