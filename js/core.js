@@ -13,21 +13,24 @@ function norm(){S.ev=S.ev||[];S.l=S.l||[];S.title=S.title||"Our trip";S.tc=S.tc|
 const HEXC=/^#[0-9a-fA-F]{6}$/,TM24=/^([01]\d|2[0-3]):[0-5]\d$/,LINKOK=/^https?:\/\/[^\s<>"`\\]+$/i,MAXL=500,MAXE=500,MAXD=750;
 const dte=v=>{if(typeof v!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(v))return"";const y=+v.slice(0,4);if(y<1900||y>2200)return"";const t=Date.parse(v+"T00:00:00Z");return isFinite(t)&&new Date(t).toISOString().slice(0,10)===v?v:""};
 const tim=v=>typeof v==="string"&&TM24.test(v)?v:"";
-function clean(raw){
+/* rep (optional, used when reading a backup): {fl,ev,tx} counters for what clean() leaves out, flights and events dropped and texts shortened or emptied. Without it clean() behaves exactly as before. */
+function clean(raw,rep){
 if(!raw||typeof raw!=="object"||Array.isArray(raw))throw new Error("Not a trip");
-const str=(v,n)=>typeof v==="string"||typeof v==="number"?String(v).slice(0,n):"";
-const lnk=v=>{const s=str(v,Infinity);return s.length<=4000?s:""};
+const str=(v,n)=>{if(typeof v==="string"||typeof v==="number"){const s=String(v);if(rep&&s.length>n)rep.tx++;return s.slice(0,n)}if(rep&&v!==undefined&&v!==null)rep.tx++;return""};
+const lnk=v=>{const s=str(v,Infinity);if(s.length<=4000)return s;if(rep)rep.tx++;return""};
+const gone=(v,r)=>{if(rep&&v!==undefined&&v!==null&&v!==""&&!r)rep.tx++;return r};/* a value that was given but is not valid: counted */
+const dd=v=>gone(v,dte(v)),tt=v=>gone(v,tim(v));
 const own=o=>o&&typeof o==="object"&&!Array.isArray(o)?o:{};
 const hex=(v,d)=>typeof v==="string"&&HEXC.test(v)?v:d;
 const city=placeKey;
 const D=sample().p,DC=["#007afc","#34c759"],DN=["You","Partner"],DE=["🧔","👩"];
 const out={title:str(raw.title,1000)||"Our trip",tc:hex(raw.tc,"#d5dae2"),p:[],ev:[],l:[]};
-const rp=Array.isArray(raw.p)&&raw.p.length===2?raw.p:null;
-out.p=rp?rp.map((p,i)=>{p=own(p);return{n:str(p.n,1000)||DN[i],c:hex(p.c,DC[i]),e:str(p.e,20)||DE[i],h:placeKey(p.h)}}):D.map(p=>({...p,h:""}));
-if(Array.isArray(raw.ev))for(const v0 of raw.ev.slice(0,MAXE)){if(!v0||typeof v0!=="object"||Array.isArray(v0))continue;const v=v0,d=dte(v.d);out.ev.push({n:str(v.n,1000),d,e:dte(v.e)||d,m:str(v.m,20)||"📌"})}
-if(Array.isArray(raw.l))for(const l0 of raw.l.slice(0,MAXL)){const l=own(l0),f=city(l.f),t=city(l.t),d=dte(l.d);if(![0,1,2].includes(l.w)||!f||!t||!d)continue;
-const px=typeof l.px==="number"||(typeof l.px==="string"&&l.px.trim()!=="")?Number(l.px):0,u=lnk(l.u);
-out.l.push({w:l.w,f,t,d,a:dte(l.a)||d,dt:tim(l.dt),at:tim(l.at),al:str(l.al,1000),fn:str(l.fn,1000),fare:str(l.fare,1000),px:isFinite(px)&&Math.abs(px)<=1e9?px:0,bk:str(l.bk,1000),note:str(l.note,5000),u})}
+const rp=Array.isArray(raw.p)&&raw.p.length===2?raw.p:null;if(rep&&raw.p!==undefined&&!rp)rep.tx++;
+out.p=rp?rp.map((p,i)=>{p=own(p);return{n:str(p.n,1000)||DN[i],c:hex(p.c,DC[i]),e:str(p.e,20)||DE[i],h:gone(p.h,placeKey(p.h))}}):D.map(p=>({...p,h:""}));
+if(Array.isArray(raw.ev)){if(rep&&raw.ev.length>MAXE)rep.ev+=raw.ev.length-MAXE;for(const v0 of raw.ev.slice(0,MAXE)){if(!v0||typeof v0!=="object"||Array.isArray(v0)){if(rep)rep.ev++;continue}const v=v0,d=dd(v.d);out.ev.push({n:str(v.n,1000),d,e:dd(v.e)||d,m:str(v.m,20)||"📌"})}}
+if(Array.isArray(raw.l)){if(rep&&raw.l.length>MAXL)rep.fl+=raw.l.length-MAXL;for(const l0 of raw.l.slice(0,MAXL)){const l=own(l0),f=city(l.f),t=city(l.t),d=dte(l.d);if(![0,1,2].includes(l.w)||!f||!t||!d){if(rep)rep.fl++;continue}
+const px=typeof l.px==="number"||(typeof l.px==="string"&&l.px.trim()!=="")?Number(l.px):0,u=lnk(l.u),pxo=isFinite(px)&&Math.abs(px)<=1e9?px:0;if(rep&&pxo!==px)rep.tx++;
+out.l.push({w:l.w,f,t,d,a:dd(l.a)||d,dt:tt(l.dt),at:tt(l.at),al:str(l.al,1000),fn:str(l.fn,1000),fare:str(l.fare,1000),px:pxo,bk:str(l.bk,1000),note:str(l.note,5000),u})}}
 return out}
 /* ---- places ----
    A place key is either one of the 17 old city names (kept forever, they are in saved trips and links) or an exact airport code from js/airports.js.
@@ -284,7 +287,58 @@ try{if(typeof h!=="string"||!h.startsWith("#t="))return bad;const p=h.slice(3);i
 const raw=dec(p);if(!raw||typeof raw!=="object"||Array.isArray(raw)||!["title","p","l","ev"].some(k=>k in raw))return bad;
 const hidden=raw.hd===1,trip=clean(raw);/* a link that says details were left out cannot carry any: drop them so the view and Save a copy agree */if(hidden)trip.l.forEach(l=>{l.fare=l.bk=l.note=l.u="";l.px=0});
 return{ok:true,trip,hidden}}catch(e){return bad}}
-/* Map: the pure maths of the world map. The page only draws. Longitudes are wrapped around a centre so a trip over the date line is drawn the short way. */
+/* ---- backups ----
+   A backup file holds EVERY saved trip with EVERY field. It is NOT built from the share-link allow list: makeBackup copies the stored entries as they are,
+   so a field a later version adds is in the file too. Reading a file goes through clean(), like a link.
+   Limits: a browser keeps about 5 million characters per site, which is at most 5.24M x 3 bytes = 15.7 MB as UTF-8; the file limit is 20 MB, so a backup made from a full
+   store can always be read back. The trip limit is 30,000: the smallest entry the app writes (a blank trip) is 201 characters, so about 25,950 fit in a full store of 5.24M characters, and storage runs out before this number does.
+   makeBackup refuses to make a file that parseBackup would refuse, so the app never makes a backup it cannot restore. */
+const BK_MAXBYTES=20*1024*1024,BK_MAXTRIPS=30000,BK_BIG="That file is too large to be a backup of this app.",BK_BAD="That file is not a backup of this app.";
+const plainObj=o=>!!o&&typeof o==="object"&&!Array.isArray(o);
+/* the one check for "is this a trip": used when making a backup and when reading one, so a file the app makes can always be read back */
+const isTripEntry=e=>plainObj(e)&&plainObj(e.data)&&["title","p","l","ev"].some(k=>Object.prototype.hasOwnProperty.call(e.data,k));
+function utf8len(s){let n=0;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);if(c<128)n++;else if(c<2048)n+=2;else if(c>=0xD800&&c<0xDC00&&i+1<s.length&&(s.charCodeAt(i+1)&0xFC00)===0xDC00){n+=4;i++}else n+=3}return n}
+/* the saved trips from the stored text: {ok,items}; ok is false when the whole text is damaged (not an array) */
+function readStored(text){if(text===null||text===undefined||text==="")return{ok:true,items:[]};try{const a=JSON.parse(text);return Array.isArray(a)?{ok:true,items:a}:{ok:false,items:[]}}catch(e){return{ok:false,items:[]}}}
+const BK_DAMAGED="Your saved trips could not be read, so no backup was made.";
+const BK_TOOBIG=" Nothing was changed and your trips are still saved in this browser. To keep a copy of a large trip, use Share with the details switch on and keep that link.";
+function makeBackup(text,now){const st=readStored(text);if(!st.ok)return{ok:false,message:BK_DAMAGED};
+const good=st.items.filter(isTripEntry),left=st.items.length-good.length;
+if(!good.length)return{ok:false,message:left?"None of your saved trips could be read, so no backup was made.":"You have no saved trips to back up."};
+if(good.length>BK_MAXTRIPS)return{ok:false,message:"You have "+good.length+" trips, more than one backup file can hold ("+BK_MAXTRIPS+")."+BK_TOOBIG};
+let out;try{out=JSON.stringify({format:"mitm-backup",version:1,exported:(now||new Date()).toISOString(),trips:good})}catch(e){return{ok:false,message:BK_DAMAGED}}
+if(utf8len(out)>BK_MAXBYTES)return{ok:false,message:"Your trips are too large for one backup file."+BK_TOOBIG};
+return{ok:true,text:out,count:good.length,skipped:left}}
+const pad2=n=>String(n).padStart(2,"0");
+const backupName=d=>"meet-in-the-middle-backup-"+d.getFullYear()+"-"+pad2(d.getMonth()+1)+"-"+pad2(d.getDate())+".json";
+/* the update time to keep: a positive whole-ish number not in the future, otherwise 0 (the caller then uses the time of the restore) */
+const bkUpdated=(u,now)=>typeof u==="number"&&isFinite(u)&&u>0&&u<=now?Math.floor(u):0;
+/* what a restore leaves out, in words. l is {fl,ev,tx}; past picks "were left out" over "will be left out". "" when nothing is lost. */
+function lossText(l,past){if(!l||!(l.fl||l.ev||l.tx))return"";const a=[];if(l.fl)a.push(l.fl+(l.fl===1?" flight":" flights"));if(l.ev)a.push(l.ev+(l.ev===1?" event":" events"));const o=[];
+if(a.length)o.push(a.join(" and ")+" could not be read and "+(past?(l.fl+l.ev===1?"was":"were"):"will be")+" left out.");
+if(l.tx)o.push(l.tx+(l.tx===1?" text was":" texts were")+" shortened or emptied.");return o.join(" ")+" Keep the file."}
+/* never throws. ok: {trips:[{title,updated,data,lost}] already cleaned, skipped}. Entries that cannot be read are counted, never guessed at. */
+function parseBackup(text,now){try{if(typeof text!=="string")return{ok:false,message:BK_BAD};if(text.length>BK_MAXBYTES)return{ok:false,message:BK_BIG};
+if(text.charCodeAt(0)===0xFEFF)text=text.slice(1);if(!text.trim())return{ok:false,message:"That file is empty."};
+let raw;try{raw=JSON.parse(text)}catch(e){return{ok:false,message:BK_BAD}}
+if(!plainObj(raw)||raw.format!=="mitm-backup"||typeof raw.version!=="number"||!Number.isInteger(raw.version)||raw.version<1||!Array.isArray(raw.trips))return{ok:false,message:BK_BAD};
+if(raw.version>1)return{ok:false,message:"This backup was made by a newer version of the app."};
+if(raw.trips.length>BK_MAXTRIPS)return{ok:false,message:"This file has more than "+BK_MAXTRIPS+" trips, so it is not a backup made by this app."};
+const trips=[];let skipped=0;
+for(const e of raw.trips){if(!isTripEntry(e)){skipped++;continue}
+try{const lost={fl:0,ev:0,tx:0},data=clean({...e.data,title:e.title},lost);trips.push({title:data.title,updated:bkUpdated(e.updated,now),data,lost})}catch(x){skipped++}}
+if(!trips.length)return{ok:false,message:raw.trips.length?"None of the trips in that file could be read.":"That backup has no trips."};
+return{ok:true,trips,skipped}}catch(e){return{ok:false,message:BK_BAD}}}
+/* same cleaned content and title is "the same trip", whatever the id and update time. dup: "here" (already saved), "file" (repeated in the file) or "". */
+function planRestore(incoming,existing){const seen=new Set();for(const t of existing||[]){if(!plainObj(t)||!plainObj(t.data))continue;try{seen.add(JSON.stringify(clean({...t.data,title:t.title})))}catch(e){}}
+return incoming.map(t=>{const k=JSON.stringify(t.data);let dup="";if(seen.has(k))dup="here";else if(seen.has("f"+k))dup="file";if(!dup)seen.add("f"+k);return{...t,dup}})}
+/* a trip id not used by any entry of items, counting up from now */
+function freshId(items,now){const used=new Set(items.filter(plainObj).map(t=>String(t.id)));let id=now;while(used.has(String(id)))id++;return id}
+/* text is the stored text read just now. Gives the new stored text with the new trips appended as copies with new unique ids; nothing is overwritten or removed. No text when there is nothing to add. */
+function mergeRestore(text,incoming,now){const st=readStored(text);if(!st.ok)return{ok:false,message:"Your saved trips could not be read, so nothing was added."};
+const list=st.items.slice(),used=new Set(list.filter(plainObj).map(t=>String(t.id)));let id=now,added=0;
+for(const t of planRestore(incoming,st.items)){if(t.dup)continue;while(used.has(String(id)))id++;used.add(String(id));list.push({id,title:t.title,data:t.data,updated:t.updated||now});added++}
+return added?{ok:true,added,text:JSON.stringify(list)}:{ok:true,added:0}}/* Map: the pure maths of the world map. The page only draws. Longitudes are wrapped around a centre so a trip over the date line is drawn the short way. */
 const mercY=la=>Math.log(Math.tan(Math.PI/4+Math.max(-85,Math.min(85,la))*Math.PI/360));
 /* offset in degrees of lon from lon0, in [-180,180) */
 function wrapLon(lon,lon0){const d=lon-lon0;if(!Number.isFinite(d))return 0;if(d>=-180&&d<180)return d;return((d+180)%360+360)%360-180}

@@ -215,7 +215,7 @@ test("save: becoming visible does not save early; the normal delay still saves o
 test("save: a trip deleted while an edit was pending does not come back", async () => {
   const app = two();
   app.edit("One edited");
-  app.exec(`storeAll(loadAll().filter(t=>t.id!==1));showHome()`);
+  app.exec(`delTrip(1);showHome()`); // was storeAll(loadAll().filter(...)): the page now deletes through delTrip, the one delete function
   await wait(500);
   assert.deepEqual(app.titles(), [["Two", "Two"]]);
 });

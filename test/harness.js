@@ -59,7 +59,7 @@ function load(opts = {}) {
   const body = { className: "", textContent: "", innerHTML: "" };
   const ctx = {
     document: { getElementById: getEl, addEventListener: on("document"), visibilityState: "visible", querySelector: () => makeEl(), querySelectorAll: () => [], body },
-    localStorage: { getItem: (k) => (mem.has(k) ? mem.get(k) : null), setItem: (k, v) => { writes.push(k); mem.set(k, String(v)); } },
+    localStorage: { getItem: (k) => (mem.has(k) ? mem.get(k) : null), setItem: (k, v) => { writes.push(k); mem.set(k, String(v)); }, get length() { return mem.size; }, key: (i) => [...mem.keys()][i] ?? null },
     location: { hash: opts.hash || "", origin: "https://example.test", pathname: "/meet-in-the-middle/" },
     history: { replaceState: (a, b, url) => { replaced.push(url); if (typeof url === "string" && !url.includes("#")) ctx.location.hash = ""; } }, // like a browser: a new address with no # clears the hash
     matchMedia: () => ({ matches: false }),
@@ -69,7 +69,7 @@ function load(opts = {}) {
     btoa: (s) => Buffer.from(s, "latin1").toString("base64"),
     atob: (s) => Buffer.from(s, "base64").toString("latin1"),
     // a long timer (the page's one wait for midnight) must not keep node alive after the tests finish
-    setTimeout: (fn, ms, ...a) => { const h = setTimeout(fn, ms, ...a); if (ms > 60000 && h.unref) h.unref(); return h; }, clearTimeout, console,
+    setTimeout: (fn, ms, ...a) => { const h = setTimeout(fn, ms, ...a); if (ms >= 60000 && h.unref) h.unref(); return h; }, clearTimeout, console,
   };
   ctx.window = ctx;
   vm.createContext(ctx);
