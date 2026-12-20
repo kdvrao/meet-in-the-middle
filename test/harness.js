@@ -1,0 +1,60 @@
+// Loads the REAL script out of index.html and runs it in node:vm with a tiny DOM stub.
+// Set INDEX_HTML to point at a different copy of the page (used to prove tests fail on old code).
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+
+const FILE = process.env.INDEX_HTML || path.join(__dirname, "..", "index.html");
+const HTML = fs.readFileSync(FILE, "utf8");
+const SCRIPT = /<script>([\s\S]*)<\/script>/.exec(HTML)[1];
+
+function makeEl() {
+  const store = {
+    dataset: {}, style: { setProperty() {} }, innerHTML: "", textContent: "", value: "", hidden: false,
+    className: "", offsetHeight: 0, offsetWidth: 0, offsetLeft: 0, clientWidth: 0, scrollTop: 0, scrollLeft: 0,
+    firstChild: null,
+    classList: { add() {}, remove() {}, toggle() {}, contains: () => false },
+    getBoundingClientRect: () => ({ width: 1000, height: 700, left: 0, top: 0, right: 1000, bottom: 700 }),
+    querySelectorAll: () => [], querySelector: () => makeEl(), closest: () => null,
+  };
+  return new Proxy(store, {
+    get(t, k) { if (k in t) return t[k]; if (typeof k === "symbol") return undefined; return () => undefined; },
+    set(t, k, v) { t[k] = v; return true; },
+  });
+}
+
+// opts.storage: initial localStorage contents, e.g. { "mitm.trips": "[...]" }
+// opts.hash: initial location.hash
+function load(opts = {}) {
+  const els = new Map();
+  const getEl = (id) => { if (!els.has(id)) els.set(id, makeEl()); return els.get(id); };
+  const mem = new Map(Object.entries(opts.storage || {}));
+  const ctx = {
+    document: { getElementById: getEl, addEventListener() {}, querySelector: () => makeEl(), querySelectorAll: () => [], body: { className: "" } },
+    localStorage: { getItem: (k) => (mem.has(k) ? mem.get(k) : null), setItem: (k, v) => mem.set(k, String(v)) },
+    location: { hash: opts.hash || "", origin: "https://example.test", pathname: "/meet-in-the-middle/" },
+    history: { replaceState() {} },
+    matchMedia: () => ({ matches: false }),
+    requestAnimationFrame: (fn) => { fn(0); return 0; },
+    addEventListener() {}, confirm: () => true, navigator: {},
+    innerWidth: 1000, innerHeight: 700,
+    btoa: (s) => Buffer.from(s, "latin1").toString("base64"),
+    atob: (s) => Buffer.from(s, "base64").toString("latin1"),
+    setTimeout, clearTimeout, console,
+  };
+  ctx.window = ctx;
+  vm.createContext(ctx);
+  vm.runInContext(SCRIPT, ctx);
+  return {
+    ctx,
+    storage: mem,
+    // run code in the app's own scope (sees its const/let bindings); result is returned as plain JSON data
+    run: (code) => { const r = vm.runInContext(`JSON.stringify((()=>{return ${code}})())`, ctx); return r === undefined ? undefined : JSON.parse(r); },
+    exec: (code) => vm.runInContext(code, ctx),
+    html: () => [...els.values()].map((e) => e.innerHTML).join("\n"),
+  };
+}
+
+const b64url = (obj) => Buffer.from(typeof obj === "string" ? obj : JSON.stringify(obj), "utf8").toString("base64url");
+
+module.exports = { load, b64url, HTML, FILE };

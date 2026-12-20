@@ -1,0 +1,7 @@
+{
+  "name": "meet-in-the-middle",
+  "private": true,
+  "scripts": {
+    "test": "node --test"
+  }
+}
