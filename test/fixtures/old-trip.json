@@ -1,0 +1,22 @@
+{
+  "title": "Made-up spring trip",
+  "tc": "#d5dae2",
+  "p": [
+    { "n": "Sam", "c": "#007afc", "e": "🧔" },
+    { "n": "Alex", "c": "#228a56", "e": "👩" }
+  ],
+  "ev": [
+    { "n": "Garden party", "d": "2027-04-10", "e": "2027-04-11", "m": "🎉" },
+    { "n": "Spring break", "d": "2027-04-18", "e": "2027-04-18", "m": "🌴" }
+  ],
+  "l": [
+    { "w": 0, "f": "Seattle", "t": "Chicago", "d": "2027-04-08", "a": "2027-04-08", "dt": "07:15", "at": "13:05", "al": "Sample Air", "fn": "SA11", "fare": "Basic", "px": 180, "bk": "Made-up booking A", "note": "Carry-on only.", "u": "" },
+    { "w": 1, "f": "Miami", "t": "Chicago", "d": "2027-04-08", "a": "2027-04-08", "dt": "09:30", "at": "12:10", "al": "Demo Airways", "fn": "DA22", "fare": "Standard", "px": "210.50", "bk": "", "note": "", "u": "" },
+    { "w": 2, "f": "Chicago", "t": "Denver", "d": "2027-04-09", "a": "2027-04-09", "dt": "18:00", "at": "19:40", "al": "Sample Air", "fn": "SA12", "fare": "", "px": 0, "bk": "", "note": "", "u": "https://example.test/booking" },
+    { "w": 2, "f": "Denver", "t": "Los Angeles", "d": "2027-04-12", "a": "2027-04-12", "dt": "", "at": "", "al": "", "fn": "", "fare": "", "px": 95, "bk": "", "note": "No times saved yet.", "u": "" },
+    { "w": 0, "f": "Los Angeles", "t": "Toronto", "d": "2027-04-16", "a": "2027-04-17", "dt": "23:30", "at": "06:20", "al": "Demo Airways", "fn": "DA90", "fare": "Basic", "px": 240, "bk": "", "note": "Overnight.", "u": "" },
+    { "w": 1, "f": "Chicago", "t": "Toronto", "d": "2027-04-17", "dt": "10:00", "at": "12:30", "al": "Sample Air", "fn": "SA13", "px": 120 },
+    { "w": 2, "f": "Toronto", "t": "New York", "d": "2027-04-20", "a": "2027-04-20", "dt": "15:00", "at": "16:20", "al": "Sample Air", "fn": "SA14", "fare": "Standard", "px": 130, "bk": "", "note": "", "u": "" },
+    { "w": 2, "f": "New York", "t": "Seattle", "d": "2027-04-24", "a": "2027-04-25", "dt": "21:00", "at": "02:10", "al": "Demo Airways", "fn": "DA31", "fare": "Basic", "px": 310, "bk": "", "note": "Overnight home.", "u": "" }
+  ]
+}

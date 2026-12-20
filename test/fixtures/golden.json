@@ -1,0 +1,1865 @@
+{
+ "trips": {
+  "old": {
+   "cleaned": {
+    "title": "Made-up spring trip",
+    "tc": "#d5dae2",
+    "p": [
+     {
+      "n": "Sam",
+      "c": "#007afc",
+      "e": "🧔"
+     },
+     {
+      "n": "Alex",
+      "c": "#228a56",
+      "e": "👩"
+     }
+    ],
+    "ev": [
+     {
+      "n": "Garden party",
+      "d": "2027-04-10",
+      "e": "2027-04-11",
+      "m": "🎉"
+     },
+     {
+      "n": "Spring break",
+      "d": "2027-04-18",
+      "e": "2027-04-18",
+      "m": "🌴"
+     }
+    ],
+    "l": [
+     {
+      "w": 0,
+      "f": "Seattle",
+      "t": "Chicago",
+      "d": "2027-04-08",
+      "a": "2027-04-08",
+      "dt": "07:15",
+      "at": "13:05",
+      "al": "Sample Air",
+      "fn": "SA11",
+      "fare": "Basic",
+      "px": 180,
+      "bk": "Made-up booking A",
+      "note": "Carry-on only.",
+      "u": ""
+     },
+     {
+      "w": 1,
+      "f": "Miami",
+      "t": "Chicago",
+      "d": "2027-04-08",
+      "a": "2027-04-08",
+      "dt": "09:30",
+      "at": "12:10",
+      "al": "Demo Airways",
+      "fn": "DA22",
+      "fare": "Standard",
+      "px": 210.5,
+      "bk": "",
+      "note": "",
+      "u": ""
+     },
+     {
+      "w": 2,
+      "f": "Chicago",
+      "t": "Denver",
+      "d": "2027-04-09",
+      "a": "2027-04-09",
+      "dt": "18:00",
+      "at": "19:40",
+      "al": "Sample Air",
+      "fn": "SA12",
+      "fare": "",
+      "px": 0,
+      "bk": "",
+      "note": "",
+      "u": "https://example.test/booking"
+     },
+     {
+      "w": 2,
+      "f": "Denver",
+      "t": "Los Angeles",
+      "d": "2027-04-12",
+      "a": "2027-04-12",
+      "dt": "",
+      "at": "",
+      "al": "",
+      "fn": "",
+      "fare": "",
+      "px": 95,
+      "bk": "",
+      "note": "No times saved yet.",
+      "u": ""
+     },
+     {
+      "w": 0,
+      "f": "Los Angeles",
+      "t": "Toronto",
+      "d": "2027-04-16",
+      "a": "2027-04-17",
+      "dt": "23:30",
+      "at": "06:20",
+      "al": "Demo Airways",
+      "fn": "DA90",
+      "fare": "Basic",
+      "px": 240,
+      "bk": "",
+      "note": "Overnight.",
+      "u": ""
+     },
+     {
+      "w": 1,
+      "f": "Chicago",
+      "t": "Toronto",
+      "d": "2027-04-17",
+      "a": "2027-04-17",
+      "dt": "10:00",
+      "at": "12:30",
+      "al": "Sample Air",
+      "fn": "SA13",
+      "fare": "",
+      "px": 120,
+      "bk": "",
+      "note": "",
+      "u": ""
+     },
+     {
+      "w": 2,
+      "f": "Toronto",
+      "t": "New York",
+      "d": "2027-04-20",
+      "a": "2027-04-20",
+      "dt": "15:00",
+      "at": "16:20",
+      "al": "Sample Air",
+      "fn": "SA14",
+      "fare": "Standard",
+      "px": 130,
+      "bk": "",
+      "note": "",
+      "u": ""
+     },
+     {
+      "w": 2,
+      "f": "New York",
+      "t": "Seattle",
+      "d": "2027-04-24",
+      "a": "2027-04-25",
+      "dt": "21:00",
+      "at": "02:10",
+      "al": "Demo Airways",
+      "fn": "DA31",
+      "fare": "Basic",
+      "px": 310,
+      "bk": "",
+      "note": "Overnight home.",
+      "u": ""
+     }
+    ]
+   },
+   "norm": {
+    "title": "Made-up spring trip",
+    "tc": "#d5dae2",
+    "p": [
+     {
+      "n": "Sam",
+      "c": "#007afc",
+      "e": "🧔"
+     },
+     {
+      "n": "Alex",
+      "c": "#228a56",
+      "e": "👩"
+     }
+    ],
+    "ev": [
+     {
+      "n": "Garden party",
+      "d": "2027-04-10",
+      "e": "2027-04-11",
+      "m": "🎉"
+     },
+     {
+      "n": "Spring break",
+      "d": "2027-04-18",
+      "e": "2027-04-18",
+      "m": "🌴"
+     }
+    ],
+    "l": [
+     {
+      "w": 0,
+      "f": "Seattle",
+      "t": "Chicago",
+      "d": "2027-04-08",
+      "a": "2027-04-08",
+      "dt": "07:15",
+      "at": "13:05",
+      "al": "Sample Air",
+      "fn": "SA11",
+      "fare": "Basic",
+      "px": 180,
+      "bk": "Made-up booking A",
+      "note": "Carry-on only.",
+      "u": ""
+     },
+     {
+      "w": 1,
+      "f": "Miami",
+      "t": "Chicago",
+      "d": "2027-04-08",
+      "a": "2027-04-08",
+      "dt": "09:30",
+      "at": "12:10",
+      "al": "Demo Airways",
+      "fn": "DA22",
+      "fare": "Standard",
+      "px": 210.5,
+      "bk": "",
+      "note": "",
+      "u": ""
+     },
+     {
+      "w": 2,
+      "f": "Chicago",
+      "t": "Denver",
+      "d": "2027-04-09",
+      "a": "2027-04-09",
+      "dt": "18:00",
+      "at": "19:40",
+      "al": "Sample Air",
+      "fn": "SA12",
+      "fare": "",
+      "px": 0,
+      "bk": "",
+      "note": "",
+      "u": "https://example.test/booking"
+     },
+     {
+      "w": 2,
+      "f": "Denver",
+      "t": "Los Angeles",
+      "d": "2027-04-12",
+      "a": "2027-04-12",
+      "dt": "",
+      "at": "",
+      "al": "",
+      "fn": "",
+      "fare": "",
+      "px": 95,
+      "bk": "",
+      "note": "No times saved yet.",
+      "u": ""
+     },
+     {
+      "w": 0,
+      "f": "Los Angeles",
+      "t": "Toronto",
+      "d": "2027-04-16",
+      "a": "2027-04-17",
+      "dt": "23:30",
+      "at": "06:20",
+      "al": "Demo Airways",
+      "fn": "DA90",
+      "fare": "Basic",
+      "px": 240,
+      "bk": "",
+      "note": "Overnight.",
+      "u": ""
+     },
+     {
+      "w": 1,
+      "f": "Chicago",
+      "t": "Toronto",
+      "d": "2027-04-17",
+      "a": "2027-04-17",
+      "dt": "10:00",
+      "at": "12:30",
+      "al": "Sample Air",
+      "fn": "SA13",
+      "fare": "",
+      "px": 120,
+      "bk": "",
+      "note": "",
+      "u": ""
+     },
+     {
+      "w": 2,
+      "f": "Toronto",
+      "t": "New York",
+      "d": "2027-04-20",
+      "a": "2027-04-20",
+      "dt": "15:00",
+      "at": "16:20",
+      "al": "Sample Air",
+      "fn": "SA14",
+      "fare": "Standard",
+      "px": 130,
+      "bk": "",
+      "note": "",
+      "u": ""
+     },
+     {
+      "w": 2,
+      "f": "New York",
+      "t": "Seattle",
+      "d": "2027-04-24",
+      "a": "2027-04-25",
+      "dt": "21:00",
+      "at": "02:10",
+      "al": "Demo Airways",
+      "fn": "DA31",
+      "fare": "Basic",
+      "px": 310,
+      "bk": "",
+      "note": "Overnight home.",
+      "u": ""
+     }
+    ]
+   },
+   "range": [
+    20915,
+    20934
+   ],
+   "ref": -8,
+   "noFl": {
+    "a": 20833,
+    "b": 20926,
+    "cut": false
+   },
+   "span": {
+    "a": 20915,
+    "b": 20934,
+    "a2": 20915,
+    "b2": 20934,
+    "cut": false,
+    "E0": [
+     {
+      "v": {
+       "n": "Garden party",
+       "d": "2027-04-10",
+       "e": "2027-04-11",
+       "m": "🎉"
+      },
+      "s0": 20918,
+      "e0": 20919
+     },
+     {
+      "v": {
+       "n": "Spring break",
+       "d": "2027-04-18",
+       "e": "2027-04-18",
+       "m": "🌴"
+      },
+      "s0": 20926,
+      "e0": 20926
+     }
+    ]
+   },
+   "flights": [
+    {
+     "abs0": 501999.25,
+     "abs1": 502003.0833333333,
+     "hrs": 3.833333333313931,
+     "win": [
+      20916.302083333332,
+      20916.461805555555
+     ],
+     "no": 2
+    },
+    {
+     "abs0": 501998.5,
+     "abs1": 502002.1666666667,
+     "hrs": 3.666666666686069,
+     "win": [
+      20916.270833333332,
+      20916.423611111113
+     ],
+     "no": 1
+    },
+    {
+     "abs0": 502032,
+     "abs1": 502034.6666666667,
+     "hrs": 2.666666666686069,
+     "win": [
+      20917.666666666668,
+      20917.777777777777
+     ],
+     "no": 3
+    },
+    {
+     "abs0": 502096,
+     "abs1": 502102,
+     "hrs": 6,
+     "win": [
+      20920.333333333332,
+      20920.583333333332
+     ],
+     "no": 4
+    },
+    {
+     "abs0": 502207.5,
+     "abs1": 502211.3333333333,
+     "hrs": 3.833333333313931,
+     "win": [
+      20924.979166666668,
+      20925.138888888887
+     ],
+     "no": 5
+    },
+    {
+     "abs0": 502216,
+     "abs1": 502217.5,
+     "hrs": 1.5,
+     "win": [
+      20925.333333333332,
+      20925.395833333332
+     ],
+     "no": 6
+    },
+    {
+     "abs0": 502292,
+     "abs1": 502293.3333333333,
+     "hrs": 1.3333333333139308,
+     "win": [
+      20928.5,
+      20928.555555555555
+     ],
+     "no": 7
+    },
+    {
+     "abs0": 502394,
+     "abs1": 502402.1666666667,
+     "hrs": 8.16666666668607,
+     "win": [
+      20932.75,
+      20933.090277777777
+     ],
+     "no": 8
+    }
+   ],
+   "legs": [
+    [
+     0,
+     2,
+     3,
+     4,
+     6,
+     7
+    ],
+    [
+     1,
+     2,
+     3,
+     5,
+     6,
+     7
+    ]
+   ],
+   "where": [
+    [
+     20915.37,
+     {
+      "city": "Seattle"
+     },
+     {
+      "city": "Miami"
+     }
+    ],
+    [
+     20916.37,
+     {
+      "leg": 0,
+      "p": 0.4252173913044865
+     },
+     {
+      "leg": 1,
+      "p": 0.6490909090784401
+     }
+    ],
+    [
+     20917.37,
+     {
+      "city": "Chicago"
+     },
+     {
+      "city": "Chicago"
+     }
+    ],
+    [
+     20918.37,
+     {
+      "city": "Denver"
+     },
+     {
+      "city": "Denver"
+     }
+    ],
+    [
+     20919.37,
+     {
+      "city": "Denver"
+     },
+     {
+      "city": "Denver"
+     }
+    ],
+    [
+     20920.37,
+     {
+      "leg": 3,
+      "p": 0.14666666666744277
+     },
+     {
+      "leg": 3,
+      "p": 0.14666666666744277
+     }
+    ],
+    [
+     20921.37,
+     {
+      "city": "Los Angeles"
+     },
+     {
+      "city": "Los Angeles"
+     }
+    ],
+    [
+     20922.37,
+     {
+      "city": "Los Angeles"
+     },
+     {
+      "city": "Los Angeles"
+     }
+    ],
+    [
+     20923.37,
+     {
+      "city": "Los Angeles"
+     },
+     {
+      "city": "Los Angeles"
+     }
+    ],
+    [
+     20924.37,
+     {
+      "city": "Los Angeles"
+     },
+     {
+      "city": "Los Angeles"
+     }
+    ],
+    [
+     20925.37,
+     {
+      "city": "Toronto"
+     },
+     {
+      "leg": 5,
+      "p": 0.5866666666697711
+     }
+    ],
+    [
+     20926.37,
+     {
+      "city": "Toronto"
+     },
+     {
+      "city": "Toronto"
+     }
+    ],
+    [
+     20927.37,
+     {
+      "city": "Toronto"
+     },
+     {
+      "city": "Toronto"
+     }
+    ],
+    [
+     20928.37,
+     {
+      "city": "Toronto"
+     },
+     {
+      "city": "Toronto"
+     }
+    ],
+    [
+     20929.37,
+     {
+      "city": "New York"
+     },
+     {
+      "city": "New York"
+     }
+    ],
+    [
+     20930.37,
+     {
+      "city": "New York"
+     },
+     {
+      "city": "New York"
+     }
+    ],
+    [
+     20931.37,
+     {
+      "city": "New York"
+     },
+     {
+      "city": "New York"
+     }
+    ],
+    [
+     20932.37,
+     {
+      "city": "New York"
+     },
+     {
+      "city": "New York"
+     }
+    ],
+    [
+     20933.37,
+     {
+      "city": "Seattle"
+     },
+     {
+      "city": "Seattle"
+     }
+    ],
+    [
+     20934.37,
+     {
+      "city": "Seattle"
+     },
+     {
+      "city": "Seattle"
+     }
+    ]
+   ],
+   "together": 19,
+   "enc": "eyJ0aXRsZSI6Ik1hZGUtdXAgc3ByaW5nIHRyaXAiLCJ0YyI6IiNkNWRhZTIiLCJwIjpbeyJuIjoiU2FtIiwiYyI6IiMwMDdhZmMiLCJlIjoi8J-nlCJ9LHsibiI6IkFsZXgiLCJjIjoiIzIyOGE1NiIsImUiOiLwn5GpIn1dLCJldiI6W3sibiI6IkdhcmRlbiBwYXJ0eSIsImQiOiIyMDI3LTA0LTEwIiwiZSI6IjIwMjctMDQtMTEiLCJtIjoi8J-OiSJ9LHsibiI6IlNwcmluZyBicmVhayIsImQiOiIyMDI3LTA0LTE4IiwiZSI6IjIwMjctMDQtMTgiLCJtIjoi8J-MtCJ9XSwibCI6W3sidyI6MCwiZiI6IlNlYXR0bGUiLCJ0IjoiQ2hpY2FnbyIsImQiOiIyMDI3LTA0LTA4IiwiYSI6IjIwMjctMDQtMDgiLCJkdCI6IjA3OjE1IiwiYXQiOiIxMzowNSIsImFsIjoiU2FtcGxlIEFpciIsImZuIjoiU0ExMSIsImZhcmUiOiJCYXNpYyIsInB4IjoxODAsImJrIjoiTWFkZS11cCBib29raW5nIEEiLCJub3RlIjoiQ2Fycnktb24gb25seS4iLCJ1IjoiIn0seyJ3IjoxLCJmIjoiTWlhbWkiLCJ0IjoiQ2hpY2FnbyIsImQiOiIyMDI3LTA0LTA4IiwiYSI6IjIwMjctMDQtMDgiLCJkdCI6IjA5OjMwIiwiYXQiOiIxMjoxMCIsImFsIjoiRGVtbyBBaXJ3YXlzIiwiZm4iOiJEQTIyIiwiZmFyZSI6IlN0YW5kYXJkIiwicHgiOjIxMC41LCJiayI6IiIsIm5vdGUiOiIiLCJ1IjoiIn0seyJ3IjoyLCJmIjoiQ2hpY2FnbyIsInQiOiJEZW52ZXIiLCJkIjoiMjAyNy0wNC0wOSIsImEiOiIyMDI3LTA0LTA5IiwiZHQiOiIxODowMCIsImF0IjoiMTk6NDAiLCJhbCI6IlNhbXBsZSBBaXIiLCJmbiI6IlNBMTIiLCJmYXJlIjoiIiwicHgiOjAsImJrIjoiIiwibm90ZSI6IiIsInUiOiJodHRwczovL2V4YW1wbGUudGVzdC9ib29raW5nIn0seyJ3IjoyLCJmIjoiRGVudmVyIiwidCI6IkxvcyBBbmdlbGVzIiwiZCI6IjIwMjctMDQtMTIiLCJhIjoiMjAyNy0wNC0xMiIsImR0IjoiIiwiYXQiOiIiLCJhbCI6IiIsImZuIjoiIiwiZmFyZSI6IiIsInB4Ijo5NSwiYmsiOiIiLCJub3RlIjoiTm8gdGltZXMgc2F2ZWQgeWV0LiIsInUiOiIifSx7InciOjAsImYiOiJMb3MgQW5nZWxlcyIsInQiOiJUb3JvbnRvIiwiZCI6IjIwMjctMDQtMTYiLCJhIjoiMjAyNy0wNC0xNyIsImR0IjoiMjM6MzAiLCJhdCI6IjA2OjIwIiwiYWwiOiJEZW1vIEFpcndheXMiLCJmbiI6IkRBOTAiLCJmYXJlIjoiQmFzaWMiLCJweCI6MjQwLCJiayI6IiIsIm5vdGUiOiJPdmVybmlnaHQuIiwidSI6IiJ9LHsidyI6MSwiZiI6IkNoaWNhZ28iLCJ0IjoiVG9yb250byIsImQiOiIyMDI3LTA0LTE3IiwiYSI6IjIwMjctMDQtMTciLCJkdCI6IjEwOjAwIiwiYXQiOiIxMjozMCIsImFsIjoiU2FtcGxlIEFpciIsImZuIjoiU0ExMyIsImZhcmUiOiIiLCJweCI6MTIwLCJiayI6IiIsIm5vdGUiOiIiLCJ1IjoiIn0seyJ3IjoyLCJmIjoiVG9yb250byIsInQiOiJOZXcgWW9yayIsImQiOiIyMDI3LTA0LTIwIiwiYSI6IjIwMjctMDQtMjAiLCJkdCI6IjE1OjAwIiwiYXQiOiIxNjoyMCIsImFsIjoiU2FtcGxlIEFpciIsImZuIjoiU0ExNCIsImZhcmUiOiJTdGFuZGFyZCIsInB4IjoxMzAsImJrIjoiIiwibm90ZSI6IiIsInUiOiIifSx7InciOjIsImYiOiJOZXcgWW9yayIsInQiOiJTZWF0dGxlIiwiZCI6IjIwMjctMDQtMjQiLCJhIjoiMjAyNy0wNC0yNSIsImR0IjoiMjE6MDAiLCJhdCI6IjAyOjEwIiwiYWwiOiJEZW1vIEFpcndheXMiLCJmbiI6IkRBMzEiLCJmYXJlIjoiQmFzaWMiLCJweCI6MzEwLCJiayI6IiIsIm5vdGUiOiJPdmVybmlnaHQgaG9tZS4iLCJ1IjoiIn1dfQ"
+  },
+  "sample": {
+   "cleaned": {
+    "title": "Example ski trip",
+    "tc": "#d5dae2",
+    "p": [
+     {
+      "n": "You",
+      "c": "#007afc",
+      "e": "🧔"
+     },
+     {
+      "n": "Partner",
+      "c": "#228a56",
+      "e": "👩"
+     }
+    ],
+    "ev": [
+     {
+      "n": "Ski week in Denver",
+      "d": "2027-02-06",
+      "e": "2027-02-13",
+      "m": "🏔️"
+     }
+    ],
+    "l": [
+     {
+      "w": 1,
+      "f": "Seattle",
+      "t": "Chicago",
+      "d": "2027-02-05",
+      "a": "2027-02-05",
+      "dt": "10:00",
+      "at": "16:00",
+      "al": "Sample Air",
+      "fn": "SA101",
+      "fare": "Standard",
+      "px": 200,
+      "bk": "Booking 1",
+      "note": "1 checked bag included.",
+      "u": ""
+     },
+     {
+      "w": 2,
+      "f": "Chicago",
+      "t": "Denver",
+      "d": "2027-02-06",
+      "a": "2027-02-06",
+      "dt": "09:00",
+      "at": "10:45",
+      "al": "Demo Airways",
+      "fn": "DA202",
+      "fare": "Basic",
+      "px": 150,
+      "bk": "Booking 2 (round trip, $300 for 2)",
+      "note": "Carry-on only.",
+      "u": ""
+     },
+     {
+      "w": 2,
+      "f": "Denver",
+      "t": "Chicago",
+      "d": "2027-02-13",
+      "a": "2027-02-13",
+      "dt": "13:00",
+      "at": "16:30",
+      "al": "Demo Airways",
+      "fn": "DA203",
+      "fare": "Basic",
+      "px": 150,
+      "bk": "Booking 2 (round trip, $300 for 2)",
+      "note": "Carry-on only.",
+      "u": ""
+     },
+     {
+      "w": 1,
+      "f": "Chicago",
+      "t": "Seattle",
+      "d": "2027-02-20",
+      "a": "2027-02-20",
+      "dt": "11:00",
+      "at": "13:30",
+      "al": "Sample Air",
+      "fn": "SA102",
+      "fare": "Standard",
+      "px": 250,
+      "bk": "Booking 3",
+      "note": "1 checked bag included.",
+      "u": ""
+     }
+    ]
+   },
+   "norm": {
+    "title": "Example ski trip",
+    "tc": "#d5dae2",
+    "p": [
+     {
+      "n": "You",
+      "c": "#007afc",
+      "e": "🧔"
+     },
+     {
+      "n": "Partner",
+      "c": "#228a56",
+      "e": "👩"
+     }
+    ],
+    "ev": [
+     {
+      "n": "Ski week in Denver",
+      "d": "2027-02-06",
+      "e": "2027-02-13",
+      "m": "🏔️"
+     }
+    ],
+    "l": [
+     {
+      "w": 1,
+      "f": "Seattle",
+      "t": "Chicago",
+      "d": "2027-02-05",
+      "a": "2027-02-05",
+      "dt": "10:00",
+      "at": "16:00",
+      "al": "Sample Air",
+      "fn": "SA101",
+      "fare": "Standard",
+      "px": 200,
+      "bk": "Booking 1",
+      "note": "1 checked bag included.",
+      "u": ""
+     },
+     {
+      "w": 2,
+      "f": "Chicago",
+      "t": "Denver",
+      "d": "2027-02-06",
+      "a": "2027-02-06",
+      "dt": "09:00",
+      "at": "10:45",
+      "al": "Demo Airways",
+      "fn": "DA202",
+      "fare": "Basic",
+      "px": 150,
+      "bk": "Booking 2 (round trip, $300 for 2)",
+      "note": "Carry-on only.",
+      "u": ""
+     },
+     {
+      "w": 2,
+      "f": "Denver",
+      "t": "Chicago",
+      "d": "2027-02-13",
+      "a": "2027-02-13",
+      "dt": "13:00",
+      "at": "16:30",
+      "al": "Demo Airways",
+      "fn": "DA203",
+      "fare": "Basic",
+      "px": 150,
+      "bk": "Booking 2 (round trip, $300 for 2)",
+      "note": "Carry-on only.",
+      "u": ""
+     },
+     {
+      "w": 1,
+      "f": "Chicago",
+      "t": "Seattle",
+      "d": "2027-02-20",
+      "a": "2027-02-20",
+      "dt": "11:00",
+      "at": "13:30",
+      "al": "Sample Air",
+      "fn": "SA102",
+      "fare": "Standard",
+      "px": 250,
+      "bk": "Booking 3",
+      "note": "1 checked bag included.",
+      "u": ""
+     }
+    ]
+   },
+   "range": [
+    20853,
+    20870
+   ],
+   "ref": -8,
+   "noFl": {
+    "a": 20833,
+    "b": 20862,
+    "cut": false
+   },
+   "span": {
+    "a": 20853,
+    "b": 20870,
+    "a2": 20853,
+    "b2": 20870,
+    "cut": false,
+    "E0": [
+     {
+      "v": {
+       "n": "Ski week in Denver",
+       "d": "2027-02-06",
+       "e": "2027-02-13",
+       "m": "🏔️"
+      },
+      "s0": 20855,
+      "e0": 20862
+     }
+    ]
+   },
+   "flights": [
+    {
+     "abs0": 500514,
+     "abs1": 500518,
+     "hrs": 4,
+     "win": [
+      20854.416666666668,
+      20854.583333333332
+     ],
+     "no": 1
+    },
+    {
+     "abs0": 500535,
+     "abs1": 500537.75,
+     "hrs": 2.75,
+     "win": [
+      20855.291666666668,
+      20855.40625
+     ],
+     "no": 2
+    },
+    {
+     "abs0": 500708,
+     "abs1": 500710.5,
+     "hrs": 2.5,
+     "win": [
+      20862.5,
+      20862.604166666668
+     ],
+     "no": 3
+    },
+    {
+     "abs0": 500873,
+     "abs1": 500877.5,
+     "hrs": 4.5,
+     "win": [
+      20869.375,
+      20869.5625
+     ],
+     "no": 4
+    }
+   ],
+   "legs": [
+    [
+     1,
+     2
+    ],
+    [
+     0,
+     1,
+     2,
+     3
+    ]
+   ],
+   "where": [
+    [
+     20853.37,
+     {
+      "city": "Chicago"
+     },
+     {
+      "city": "Seattle"
+     }
+    ],
+    [
+     20854.264736842106,
+     {
+      "city": "Chicago"
+     },
+     {
+      "city": "Seattle"
+     }
+    ],
+    [
+     20855.15947368421,
+     {
+      "city": "Chicago"
+     },
+     {
+      "city": "Chicago"
+     }
+    ],
+    [
+     20856.054210526316,
+     {
+      "city": "Denver"
+     },
+     {
+      "city": "Denver"
+     }
+    ],
+    [
+     20856.94894736842,
+     {
+      "city": "Denver"
+     },
+     {
+      "city": "Denver"
+     }
+    ],
+    [
+     20857.843684210526,
+     {
+      "city": "Denver"
+     },
+     {
+      "city": "Denver"
+     }
+    ],
+    [
+     20858.73842105263,
+     {
+      "city": "Denver"
+     },
+     {
+      "city": "Denver"
+     }
+    ],
+    [
+     20859.633157894736,
+     {
+      "city": "Denver"
+     },
+     {
+      "city": "Denver"
+     }
+    ],
+    [
+     20860.527894736842,
+     {
+      "city": "Denver"
+     },
+     {
+      "city": "Denver"
+     }
+    ],
+    [
+     20861.422631578946,
+     {
+      "city": "Denver"
+     },
+     {
+      "city": "Denver"
+     }
+    ],
+    [
+     20862.317368421052,
+     {
+      "city": "Denver"
+     },
+     {
+      "city": "Denver"
+     }
+    ],
+    [
+     20863.212105263156,
+     {
+      "city": "Chicago"
+     },
+     {
+      "city": "Chicago"
+     }
+    ],
+    [
+     20864.106842105262,
+     {
+      "city": "Chicago"
+     },
+     {
+      "city": "Chicago"
+     }
+    ],
+    [
+     20865.00157894737,
+     {
+      "city": "Chicago"
+     },
+     {
+      "city": "Chicago"
+     }
+    ],
+    [
+     20865.896315789472,
+     {
+      "city": "Chicago"
+     },
+     {
+      "city": "Chicago"
+     }
+    ],
+    [
+     20866.79105263158,
+     {
+      "city": "Chicago"
+     },
+     {
+      "city": "Chicago"
+     }
+    ],
+    [
+     20867.685789473682,
+     {
+      "city": "Chicago"
+     },
+     {
+      "city": "Chicago"
+     }
+    ],
+    [
+     20868.58052631579,
+     {
+      "city": "Chicago"
+     },
+     {
+      "city": "Chicago"
+     }
+    ],
+    [
+     20869.475263157892,
+     {
+      "city": "Chicago"
+     },
+     {
+      "leg": 3,
+      "p": 0.534736842091661
+     }
+    ],
+    [
+     20870.37,
+     {
+      "city": "Chicago"
+     },
+     {
+      "city": "Seattle"
+     }
+    ]
+   ],
+   "together": 15,
+   "enc": "eyJ0aXRsZSI6IkV4YW1wbGUgc2tpIHRyaXAiLCJ0YyI6IiNkNWRhZTIiLCJwIjpbeyJuIjoiWW91IiwiYyI6IiMwMDdhZmMiLCJlIjoi8J-nlCJ9LHsibiI6IlBhcnRuZXIiLCJjIjoiIzIyOGE1NiIsImUiOiLwn5GpIn1dLCJldiI6W3sibiI6IlNraSB3ZWVrIGluIERlbnZlciIsImQiOiIyMDI3LTAyLTA2IiwiZSI6IjIwMjctMDItMTMiLCJtIjoi8J-PlO-4jyJ9XSwibCI6W3sidyI6MSwiZiI6IlNlYXR0bGUiLCJ0IjoiQ2hpY2FnbyIsImQiOiIyMDI3LTAyLTA1IiwiYSI6IjIwMjctMDItMDUiLCJkdCI6IjEwOjAwIiwiYXQiOiIxNjowMCIsImFsIjoiU2FtcGxlIEFpciIsImZuIjoiU0ExMDEiLCJmYXJlIjoiU3RhbmRhcmQiLCJweCI6MjAwLCJiayI6IkJvb2tpbmcgMSIsIm5vdGUiOiIxIGNoZWNrZWQgYmFnIGluY2x1ZGVkLiIsInUiOiIifSx7InciOjIsImYiOiJDaGljYWdvIiwidCI6IkRlbnZlciIsImQiOiIyMDI3LTAyLTA2IiwiYSI6IjIwMjctMDItMDYiLCJkdCI6IjA5OjAwIiwiYXQiOiIxMDo0NSIsImFsIjoiRGVtbyBBaXJ3YXlzIiwiZm4iOiJEQTIwMiIsImZhcmUiOiJCYXNpYyIsInB4IjoxNTAsImJrIjoiQm9va2luZyAyIChyb3VuZCB0cmlwLCAkMzAwIGZvciAyKSIsIm5vdGUiOiJDYXJyeS1vbiBvbmx5LiIsInUiOiIifSx7InciOjIsImYiOiJEZW52ZXIiLCJ0IjoiQ2hpY2FnbyIsImQiOiIyMDI3LTAyLTEzIiwiYSI6IjIwMjctMDItMTMiLCJkdCI6IjEzOjAwIiwiYXQiOiIxNjozMCIsImFsIjoiRGVtbyBBaXJ3YXlzIiwiZm4iOiJEQTIwMyIsImZhcmUiOiJCYXNpYyIsInB4IjoxNTAsImJrIjoiQm9va2luZyAyIChyb3VuZCB0cmlwLCAkMzAwIGZvciAyKSIsIm5vdGUiOiJDYXJyeS1vbiBvbmx5LiIsInUiOiIifSx7InciOjEsImYiOiJDaGljYWdvIiwidCI6IlNlYXR0bGUiLCJkIjoiMjAyNy0wMi0yMCIsImEiOiIyMDI3LTAyLTIwIiwiZHQiOiIxMTowMCIsImF0IjoiMTM6MzAiLCJhbCI6IlNhbXBsZSBBaXIiLCJmbiI6IlNBMTAyIiwiZmFyZSI6IlN0YW5kYXJkIiwicHgiOjI1MCwiYmsiOiJCb29raW5nIDMiLCJub3RlIjoiMSBjaGVja2VkIGJhZyBpbmNsdWRlZC4iLCJ1IjoiIn1dfQ"
+  },
+  "noFlights": {
+   "cleaned": {
+    "title": "Nothing booked",
+    "tc": "#d5dae2",
+    "p": [
+     {
+      "n": "Sam",
+      "c": "#007afc",
+      "e": "🧔"
+     },
+     {
+      "n": "Alex",
+      "c": "#228a56",
+      "e": "👩"
+     }
+    ],
+    "ev": [
+     {
+      "n": "Picnic",
+      "d": "2027-01-20",
+      "e": "2027-01-22",
+      "m": "🥂"
+     },
+     {
+      "n": "Concert",
+      "d": "2027-02-03",
+      "e": "2027-02-03",
+      "m": "🎵"
+     }
+    ],
+    "l": []
+   },
+   "norm": {
+    "title": "Nothing booked",
+    "tc": "#d5dae2",
+    "p": [
+     {
+      "n": "Sam",
+      "c": "#007afc",
+      "e": "🧔"
+     },
+     {
+      "n": "Alex",
+      "c": "#228a56",
+      "e": "👩"
+     }
+    ],
+    "ev": [
+     {
+      "n": "Picnic",
+      "d": "2027-01-20",
+      "e": "2027-01-22",
+      "m": "🥂"
+     },
+     {
+      "n": "Concert",
+      "d": "2027-02-03",
+      "e": "2027-02-03",
+      "m": "🎵"
+     }
+    ],
+    "l": []
+   },
+   "range": [
+    20833,
+    20852
+   ],
+   "ref": 0,
+   "noFl": {
+    "a": 20833,
+    "b": 20852,
+    "cut": false
+   },
+   "span": {
+    "a": 20833,
+    "b": 20852,
+    "a2": 20833,
+    "b2": 20852,
+    "cut": false,
+    "E0": [
+     {
+      "v": {
+       "n": "Picnic",
+       "d": "2027-01-20",
+       "e": "2027-01-22",
+       "m": "🥂"
+      },
+      "s0": 20838,
+      "e0": 20840
+     },
+     {
+      "v": {
+       "n": "Concert",
+       "d": "2027-02-03",
+       "e": "2027-02-03",
+       "m": "🎵"
+      },
+      "s0": 20852,
+      "e0": 20852
+     }
+    ]
+   },
+   "flights": [],
+   "legs": [
+    [],
+    []
+   ],
+   "where": [
+    [
+     20833.37,
+     null,
+     null
+    ],
+    [
+     20834.37,
+     null,
+     null
+    ],
+    [
+     20835.37,
+     null,
+     null
+    ],
+    [
+     20836.37,
+     null,
+     null
+    ],
+    [
+     20837.37,
+     null,
+     null
+    ],
+    [
+     20838.37,
+     null,
+     null
+    ],
+    [
+     20839.37,
+     null,
+     null
+    ],
+    [
+     20840.37,
+     null,
+     null
+    ],
+    [
+     20841.37,
+     null,
+     null
+    ],
+    [
+     20842.37,
+     null,
+     null
+    ],
+    [
+     20843.37,
+     null,
+     null
+    ],
+    [
+     20844.37,
+     null,
+     null
+    ],
+    [
+     20845.37,
+     null,
+     null
+    ],
+    [
+     20846.37,
+     null,
+     null
+    ],
+    [
+     20847.37,
+     null,
+     null
+    ],
+    [
+     20848.37,
+     null,
+     null
+    ],
+    [
+     20849.37,
+     null,
+     null
+    ],
+    [
+     20850.37,
+     null,
+     null
+    ],
+    [
+     20851.37,
+     null,
+     null
+    ],
+    [
+     20852.37,
+     null,
+     null
+    ]
+   ],
+   "together": 0,
+   "enc": "eyJ0aXRsZSI6Ik5vdGhpbmcgYm9va2VkIiwidGMiOiIjZDVkYWUyIiwicCI6W3sibiI6IlNhbSIsImMiOiIjMDA3YWZjIiwiZSI6IvCfp5QifSx7Im4iOiJBbGV4IiwiYyI6IiMyMjhhNTYiLCJlIjoi8J-RqSJ9XSwiZXYiOlt7Im4iOiJQaWNuaWMiLCJkIjoiMjAyNy0wMS0yMCIsImUiOiIyMDI3LTAxLTIyIiwibSI6IvCfpYIifSx7Im4iOiJDb25jZXJ0IiwiZCI6IjIwMjctMDItMDMiLCJlIjoiMjAyNy0wMi0wMyIsIm0iOiLwn461In1dLCJsIjpbXX0"
+  },
+  "newYear": {
+   "cleaned": {
+    "title": "New year",
+    "tc": "#d5dae2",
+    "p": [
+     {
+      "n": "Sam",
+      "c": "#007afc",
+      "e": "🧔"
+     },
+     {
+      "n": "Alex",
+      "c": "#228a56",
+      "e": "👩"
+     }
+    ],
+    "ev": [],
+    "l": [
+     {
+      "w": 0,
+      "f": "New York",
+      "t": "Seattle",
+      "d": "2027-12-31",
+      "a": "2028-01-01",
+      "dt": "22:00",
+      "at": "01:30",
+      "al": "",
+      "fn": "",
+      "fare": "",
+      "px": 0,
+      "bk": "",
+      "note": "",
+      "u": ""
+     },
+     {
+      "w": 1,
+      "f": "Seattle",
+      "t": "Tampa",
+      "d": "2028-01-03",
+      "a": "2028-01-03",
+      "dt": "08:00",
+      "at": "15:00",
+      "al": "",
+      "fn": "",
+      "fare": "",
+      "px": 0,
+      "bk": "",
+      "note": "",
+      "u": ""
+     }
+    ]
+   },
+   "norm": {
+    "title": "New year",
+    "tc": "#d5dae2",
+    "p": [
+     {
+      "n": "Sam",
+      "c": "#007afc",
+      "e": "🧔"
+     },
+     {
+      "n": "Alex",
+      "c": "#228a56",
+      "e": "👩"
+     }
+    ],
+    "ev": [],
+    "l": [
+     {
+      "w": 0,
+      "f": "New York",
+      "t": "Seattle",
+      "d": "2027-12-31",
+      "a": "2028-01-01",
+      "dt": "22:00",
+      "at": "01:30",
+      "al": "",
+      "fn": "",
+      "fare": "",
+      "px": 0,
+      "bk": "",
+      "note": "",
+      "u": ""
+     },
+     {
+      "w": 1,
+      "f": "Seattle",
+      "t": "Tampa",
+      "d": "2028-01-03",
+      "a": "2028-01-03",
+      "dt": "08:00",
+      "at": "15:00",
+      "al": "",
+      "fn": "",
+      "fare": "",
+      "px": 0,
+      "bk": "",
+      "note": "",
+      "u": ""
+     }
+    ]
+   },
+   "range": [
+    21182,
+    21187
+   ],
+   "ref": -5,
+   "noFl": {
+    "a": 20833,
+    "b": 20840,
+    "cut": false
+   },
+   "span": {
+    "a": 21182,
+    "b": 21187,
+    "a2": 21182,
+    "b2": 21187,
+    "cut": false,
+    "E0": []
+   },
+   "flights": [
+    {
+     "abs0": 508419,
+     "abs1": 508425.5,
+     "hrs": 6.5,
+     "win": [
+      21183.916666666668,
+      21184.1875
+     ],
+     "no": 1
+    },
+    {
+     "abs0": 508480,
+     "abs1": 508484,
+     "hrs": 4,
+     "win": [
+      21186.458333333332,
+      21186.625
+     ],
+     "no": 2
+    }
+   ],
+   "legs": [
+    [
+     0
+    ],
+    [
+     1
+    ]
+   ],
+   "where": [
+    [
+     21182.37,
+     {
+      "city": "New York"
+     },
+     {
+      "city": "Seattle"
+     }
+    ],
+    [
+     21182.633157894736,
+     {
+      "city": "New York"
+     },
+     {
+      "city": "Seattle"
+     }
+    ],
+    [
+     21182.896315789472,
+     {
+      "city": "New York"
+     },
+     {
+      "city": "Seattle"
+     }
+    ],
+    [
+     21183.15947368421,
+     {
+      "city": "New York"
+     },
+     {
+      "city": "Seattle"
+     }
+    ],
+    [
+     21183.422631578946,
+     {
+      "city": "New York"
+     },
+     {
+      "city": "Seattle"
+     }
+    ],
+    [
+     21183.685789473682,
+     {
+      "city": "New York"
+     },
+     {
+      "city": "Seattle"
+     }
+    ],
+    [
+     21183.94894736842,
+     {
+      "leg": 0,
+      "p": 0.11919028338886292
+     },
+     {
+      "city": "Seattle"
+     }
+    ],
+    [
+     21184.212105263156,
+     {
+      "city": "Seattle"
+     },
+     {
+      "city": "Seattle"
+     }
+    ],
+    [
+     21184.475263157892,
+     {
+      "city": "Seattle"
+     },
+     {
+      "city": "Seattle"
+     }
+    ],
+    [
+     21184.73842105263,
+     {
+      "city": "Seattle"
+     },
+     {
+      "city": "Seattle"
+     }
+    ],
+    [
+     21185.00157894737,
+     {
+      "city": "Seattle"
+     },
+     {
+      "city": "Seattle"
+     }
+    ],
+    [
+     21185.264736842106,
+     {
+      "city": "Seattle"
+     },
+     {
+      "city": "Seattle"
+     }
+    ],
+    [
+     21185.527894736842,
+     {
+      "city": "Seattle"
+     },
+     {
+      "city": "Seattle"
+     }
+    ],
+    [
+     21185.79105263158,
+     {
+      "city": "Seattle"
+     },
+     {
+      "city": "Seattle"
+     }
+    ],
+    [
+     21186.054210526316,
+     {
+      "city": "Seattle"
+     },
+     {
+      "city": "Seattle"
+     }
+    ],
+    [
+     21186.317368421052,
+     {
+      "city": "Seattle"
+     },
+     {
+      "city": "Seattle"
+     }
+    ],
+    [
+     21186.58052631579,
+     {
+      "city": "Seattle"
+     },
+     {
+      "leg": 1,
+      "p": 0.7331578947361184
+     }
+    ],
+    [
+     21186.843684210526,
+     {
+      "city": "Seattle"
+     },
+     {
+      "city": "Tampa"
+     }
+    ],
+    [
+     21187.106842105262,
+     {
+      "city": "Seattle"
+     },
+     {
+      "city": "Tampa"
+     }
+    ],
+    [
+     21187.37,
+     {
+      "city": "Seattle"
+     },
+     {
+      "city": "Tampa"
+     }
+    ]
+   ],
+   "together": 3,
+   "enc": "eyJ0aXRsZSI6Ik5ldyB5ZWFyIiwidGMiOiIjZDVkYWUyIiwicCI6W3sibiI6IlNhbSIsImMiOiIjMDA3YWZjIiwiZSI6IvCfp5QifSx7Im4iOiJBbGV4IiwiYyI6IiMyMjhhNTYiLCJlIjoi8J-RqSJ9XSwiZXYiOltdLCJsIjpbeyJ3IjowLCJmIjoiTmV3IFlvcmsiLCJ0IjoiU2VhdHRsZSIsImQiOiIyMDI3LTEyLTMxIiwiYSI6IjIwMjgtMDEtMDEiLCJkdCI6IjIyOjAwIiwiYXQiOiIwMTozMCIsImFsIjoiIiwiZm4iOiIiLCJmYXJlIjoiIiwicHgiOjAsImJrIjoiIiwibm90ZSI6IiIsInUiOiIifSx7InciOjEsImYiOiJTZWF0dGxlIiwidCI6IlRhbXBhIiwiZCI6IjIwMjgtMDEtMDMiLCJhIjoiMjAyOC0wMS0wMyIsImR0IjoiMDg6MDAiLCJhdCI6IjE1OjAwIiwiYWwiOiIiLCJmbiI6IiIsImZhcmUiOiIiLCJweCI6MCwiYmsiOiIiLCJub3RlIjoiIiwidSI6IiJ9XX0"
+  }
+ },
+ "parse": [
+  [
+   {
+    "w": 0,
+    "f": "Seattle",
+    "t": "Chicago",
+    "d": "2027-02-05",
+    "a": "2027-02-05",
+    "dt": "10:00",
+    "at": "16:05",
+    "al": "",
+    "fn": "SA101",
+    "fare": "",
+    "px": 212.4,
+    "bk": "",
+    "note": "",
+    "u": ""
+   }
+  ],
+  [
+   {
+    "w": 0,
+    "f": "Denver",
+    "t": "Chicago",
+    "d": "2027-02-13",
+    "a": "2027-02-13",
+    "dt": "13:00",
+    "at": "16:30",
+    "al": "",
+    "fn": "DA203",
+    "fare": "",
+    "px": 0,
+    "bk": "",
+    "note": "",
+    "u": ""
+   }
+  ],
+  [
+   {
+    "w": 0,
+    "f": "Atlanta",
+    "t": "Miami",
+    "d": "2027-02-20",
+    "a": "2027-02-20",
+    "dt": "06:15",
+    "at": "08:00",
+    "al": "Delta",
+    "fn": "DL1234",
+    "fare": "",
+    "px": 99,
+    "bk": "",
+    "note": "",
+    "u": ""
+   },
+   {
+    "w": 0,
+    "f": "San Francisco",
+    "t": "Seattle",
+    "d": "2027-03-02",
+    "a": "2027-03-03",
+    "dt": "23:00",
+    "at": "01:20",
+    "al": "United",
+    "fn": "UA55",
+    "fare": "",
+    "px": 0,
+    "bk": "",
+    "note": "",
+    "u": ""
+   }
+  ],
+  [
+   {
+    "w": 1,
+    "f": "Seattle",
+    "t": "Chicago",
+    "d": "2027-02-05",
+    "a": "2027-02-05",
+    "dt": "10:00",
+    "at": "16:05",
+    "al": "",
+    "fn": "SA101",
+    "fare": "",
+    "px": 212.4,
+    "bk": "",
+    "note": "",
+    "u": ""
+   }
+  ],
+  [
+   {
+    "w": 1,
+    "f": "Denver",
+    "t": "Chicago",
+    "d": "2027-02-13",
+    "a": "2027-02-13",
+    "dt": "13:00",
+    "at": "16:30",
+    "al": "",
+    "fn": "DA203",
+    "fare": "",
+    "px": 0,
+    "bk": "",
+    "note": "",
+    "u": ""
+   }
+  ],
+  [
+   {
+    "w": 1,
+    "f": "Atlanta",
+    "t": "Miami",
+    "d": "2027-02-20",
+    "a": "2027-02-20",
+    "dt": "06:15",
+    "at": "08:00",
+    "al": "Delta",
+    "fn": "DL1234",
+    "fare": "",
+    "px": 99,
+    "bk": "",
+    "note": "",
+    "u": ""
+   },
+   {
+    "w": 1,
+    "f": "San Francisco",
+    "t": "Seattle",
+    "d": "2027-03-02",
+    "a": "2027-03-03",
+    "dt": "23:00",
+    "at": "01:20",
+    "al": "United",
+    "fn": "UA55",
+    "fare": "",
+    "px": 0,
+    "bk": "",
+    "note": "",
+    "u": ""
+   }
+  ]
+ ],
+ "dates": [
+  [
+   {
+    "index": 0,
+    "end": 10,
+    "d": "2027-02-05"
+   },
+   {
+    "index": 15,
+    "end": 25,
+    "d": "2027-13-40"
+   }
+  ],
+  [
+   {
+    "index": 0,
+    "end": 11,
+    "d": "2027-02-05"
+   }
+  ],
+  [
+   {
+    "index": 0,
+    "end": 10,
+    "d": "2027-02-05"
+   }
+  ],
+  [
+   {
+    "index": 0,
+    "end": 6,
+    "d": "2027-06-03"
+   }
+  ],
+  [],
+  [
+   {
+    "index": 4,
+    "end": 9,
+    "d": "2027-03-07"
+   }
+  ],
+  [
+   {
+    "index": 0,
+    "end": 6,
+    "d": "2027-12-31"
+   }
+  ],
+  [
+   {
+    "index": 3,
+    "end": 15,
+    "d": "2027-02-05"
+   }
+  ]
+ ],
+ "misc": {
+  "esc": "&lt;a href=&quot;x&quot;&gt;&amp;&#39;",
+  "t12": [
+   "",
+   "9:05 AM",
+   "1:30 PM",
+   "12:00 AM"
+  ],
+  "dur": "5h 45m",
+  "money": "$1,234.50",
+  "fd": "Fri, Feb 5"
+ }
+}
