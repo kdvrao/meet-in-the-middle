@@ -565,3 +565,45 @@ test("9. a one row connecting journey keeps its real date; real date line flight
   for (const [f, t, dt, at] of [["HND", "LAX", "00:05", "17:05"], ["HKG", "LAX", "00:05", "19:05"], ["HND", "JFK", "00:05", "22:00"], ["SIN", "SFO", "00:05", "22:00"], ["AKL", "HNL", "00:05", "22:00"]])
     assert.equal(arr9(f, t, dt, at).a, "2027-03-09", f + t);
 });
+
+// ============ 10. two timing gaps around the two-tab message ============
+test("10. closing the tab right after an edit saves it, or asks first when the other tab changed the trip", () => {
+  const { A, B, sync } = two4({ ...trip([]), title: "Start" });
+  let asked = 0;
+  const close = () => A.emit("window", "beforeunload", { preventDefault: () => { asked++; } });
+  close();
+  assert.equal(asked, 0, "nothing waiting: no question");
+  A.exec(`S.title="Quick";svT=1`);
+  close();
+  assert.equal(asked, 0, "one tab: saved without a question");
+  assert.equal(stored4(A)[0].title, "Quick");
+  sync(A, B);
+  B.exec(`openTrip(1);S.title="From B";svT=1;flush()`);
+  sync(B, A);
+  A.exec(`S.title="Mine";svT=1`);
+  close();
+  assert.equal(asked, 1, "the other tab changed it: the browser asks");
+  assert.equal(stored4(A)[0].title, "From B");
+  assert.equal(A.run("S.title"), "Mine");
+});
+
+test("10. a save still waiting when the message appears is cancelled, so the copy opens at once and home opens cleanly", () => {
+  const mk = () => {
+    const { A, B, sync } = two4({ ...trip([]), title: "Start" });
+    B.exec(`S.title="From B";svT=1;flush()`);
+    sync(B, A);
+    A.exec(`S.title="Mine";SAVEFAIL=true;FAILID=1;svT=1`);
+    A.emit("window", "storage", { key: LS });
+    assert.equal(A.run('$("cf").hidden'), false);
+    assert.equal(A.run("svT"), null);
+    return A;
+  };
+  let A = mk();
+  click4(A, "copy");
+  assert.equal(A.run("S.title"), "Mine (copy)");
+  assert.equal(A.run('$("cf").hidden'), true);
+  A = mk();
+  A.exec("confirm=()=>true;showHome()");
+  assert.equal(A.run("document.body.className"), "home");
+  assert.equal(A.run('$("cf").hidden'), true);
+});
