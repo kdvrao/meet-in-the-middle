@@ -31,6 +31,7 @@ The live site is on GitHub Pages, served from the `main` branch. Any change on `
 
 ## Limits to know about
 - "Back up trips" on the home screen saves every trip, with fares, booking codes and notes, to a file you keep private. "Restore from a file" adds those trips back and never replaces any.
+- "Calendar file" downloads flights and events as an .ics file, without fares, booking codes, notes or links. It does not update by itself.
 - Clearing browser data deletes saved trips. A share link is not a backup: only a link made with the details switch on keeps every detail.
 - Trips do not sync between devices or between partners. Each person has their own copy.
 - Share links get longer with more flights. Around 40 flights they may be too long for some chat apps.

@@ -13,6 +13,7 @@ function norm(){S.ev=S.ev||[];S.l=S.l||[];S.title=S.title||"Our trip";S.tc=S.tc|
 const HEXC=/^#[0-9a-fA-F]{6}$/,TM24=/^([01]\d|2[0-3]):[0-5]\d$/,LINKOK=/^https?:\/\/[^\s<>"`\\]+$/i,MAXL=500,MAXE=500,MAXD=750;
 const dte=v=>{if(typeof v!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(v))return"";const y=+v.slice(0,4);if(y<1900||y>2200)return"";const t=Date.parse(v+"T00:00:00Z");return isFinite(t)&&new Date(t).toISOString().slice(0,10)===v?v:""};
 const tim=v=>typeof v==="string"&&TM24.test(v)?v:"";
+const FLKEYS=new Set(["w","f","t","d","a","dt","at","al","fn","fare","px","bk","note","u"]);/* every flight field clean() keeps */
 /* rep (optional, used when reading a backup): {fl,ev,tx} counters for what clean() leaves out, flights and events dropped and texts shortened or emptied. Without it clean() behaves exactly as before. */
 function clean(raw,rep){
 if(!raw||typeof raw!=="object"||Array.isArray(raw))throw new Error("Not a trip");
@@ -21,14 +22,17 @@ const lnk=v=>{const s=str(v,Infinity);if(s.length<=4000)return s;if(rep)rep.tx++
 const gone=(v,r)=>{if(rep&&v!==undefined&&v!==null&&v!==""&&!r)rep.tx++;return r};/* a value that was given but is not valid: counted */
 const dd=v=>gone(v,dte(v)),tt=v=>gone(v,tim(v));
 const own=o=>o&&typeof o==="object"&&!Array.isArray(o)?o:{};
-const hex=(v,d)=>typeof v==="string"&&HEXC.test(v)?v:d;
+const hex=(v,d)=>{const r=typeof v==="string"&&HEXC.test(v)?v:"";gone(v,r);return r||d};
 const city=placeKey;
 const D=sample().p,DC=["#007afc","#34c759"],DN=["You","Partner"],DE=["🧔","👩"];
 const out={title:str(raw.title,1000)||"Our trip",tc:hex(raw.tc,"#d5dae2"),p:[],ev:[],l:[]};
 const rp=Array.isArray(raw.p)&&raw.p.length===2?raw.p:null;if(rep&&raw.p!==undefined&&!rp)rep.tx++;
-out.p=rp?rp.map((p,i)=>{p=own(p);return{n:str(p.n,1000)||DN[i],c:hex(p.c,DC[i]),e:str(p.e,20)||DE[i],h:gone(p.h,placeKey(p.h))}}):D.map(p=>({...p,h:""}));
+out.p=rp?rp.map((p,i)=>{if(rep&&!(p&&typeof p==="object"&&!Array.isArray(p)))rep.tx++;p=own(p);return{n:str(p.n,1000)||DN[i],c:hex(p.c,DC[i]),e:str(p.e,20)||DE[i],h:gone(p.h,placeKey(p.h))}}):D.map(p=>({...p,h:""}));
+if(rep&&raw.ev!==undefined&&raw.ev!==null&&!Array.isArray(raw.ev))rep.ev++;/* given but not a list: its events cannot be read */
 if(Array.isArray(raw.ev)){if(rep&&raw.ev.length>MAXE)rep.ev+=raw.ev.length-MAXE;for(const v0 of raw.ev.slice(0,MAXE)){if(!v0||typeof v0!=="object"||Array.isArray(v0)){if(rep)rep.ev++;continue}const v=v0,d=dd(v.d);out.ev.push({n:str(v.n,1000),d,e:dd(v.e)||d,m:str(v.m,20)||"📌"})}}
+if(rep&&raw.l!==undefined&&raw.l!==null&&!Array.isArray(raw.l))rep.fl++;
 if(Array.isArray(raw.l)){if(rep&&raw.l.length>MAXL)rep.fl+=raw.l.length-MAXL;for(const l0 of raw.l.slice(0,MAXL)){const l=own(l0),f=city(l.f),t=city(l.t),d=dte(l.d);if(![0,1,2].includes(l.w)||!f||!t||!d){if(rep)rep.fl++;continue}
+if(rep)for(const k of Object.keys(l))if(!FLKEYS.has(k))rep.tx++;/* a field a newer version added: this one cannot keep it */
 const px=typeof l.px==="number"||(typeof l.px==="string"&&l.px.trim()!=="")?Number(l.px):0,u=lnk(l.u),pxo=isFinite(px)&&Math.abs(px)<=1e9?px:0;if(rep&&pxo!==px)rep.tx++;
 out.l.push({w:l.w,f,t,d,a:dd(l.a)||d,dt:tt(l.dt),at:tt(l.at),al:str(l.al,1000),fn:str(l.fn,1000),fare:str(l.fare,1000),px:pxo,bk:str(l.bk,1000),note:str(l.note,5000),u})}}
 return out}
@@ -310,7 +314,36 @@ let out;try{out=JSON.stringify({format:"mitm-backup",version:1,exported:(now||ne
 if(utf8len(out)>BK_MAXBYTES)return{ok:false,message:"Your trips are too large for one backup file."+BK_TOOBIG};
 return{ok:true,text:out,count:good.length,skipped:left}}
 const pad2=n=>String(n).padStart(2,"0");
-const backupName=d=>"meet-in-the-middle-backup-"+d.getFullYear()+"-"+pad2(d.getMonth()+1)+"-"+pad2(d.getDate())+".json";
+const dayStamp=d=>d.getFullYear()+"-"+pad2(d.getMonth()+1)+"-"+pad2(d.getDate());
+const backupName=d=>"meet-in-the-middle-backup-"+dayStamp(d)+".json",unreadableName=d=>"meet-in-the-middle-unreadable-"+dayStamp(d)+".txt",icsName=d=>"meet-in-the-middle-"+dayStamp(d)+".ics";
+/* ---- calendar file ----
+   toIcs(trip,stamp) builds an .ics text from flights and events. It reads an ALLOW list of fields (who, from, to, dates, times, airline, flight number; event name, dates, emoji; person names)
+   and nothing else, so fares, prices, booking codes, notes, links and any field added later never reach the file.
+   A flight with both times is a timed entry in UTC (localToUtc, the instants the map uses). One time, no time, or an arrival that is not after the take off: an all-day entry that says the times are missing.
+   Every text is cleaned (newlines and control characters cannot start a new property), escaped and folded at 75 bytes.
+   UID: a hash (not readable) of who, route, dates, times and flight number, plus a count for identical flights, @mitm.invalid. The same flight keeps its UID, so a calendar updates it.
+   Changing the date, time, route or number makes a new UID: there is no server, so the old entry stays in the calendar until it is deleted by hand. */
+const icsText=s=>String(s??"").replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g,"").replace(/\r\n|\r|\u0085|\u2028|\u2029/g,"\n").replace(/\t/g," ").replace(/[\u0000-\u0009\u000B-\u001F\u007F-\u009F]/g,"").replace(/[\\;,]/g,"\\$&").replace(/\n/g,"\\n");
+function icsFold(line){const o=[];let cur="",n=0;for(const ch of line){const c=ch.codePointAt(0),b=c<128?1:c<2048?2:c<65536?3:4;if(n+b>75){o.push(cur);cur=" ";n=1}cur+=ch;n+=b}o.push(cur);return o.join("\r\n")}
+function icsHash(s){let a=0xdeadbeef,b=0x41c6ce57,c=0x9e3779b9,d=0x85ebca6b;for(let i=0;i<s.length;i++){const k=s.charCodeAt(i);a=Math.imul(a^k,2654435761);b=Math.imul(b^k,1597334677);c=Math.imul(c^k,2246822507);d=Math.imul(d^k,3266489909)}
+a=Math.imul(a^(b>>>15),2246822507)^Math.imul(c^(d>>>13),3266489909);b=Math.imul(b^(c>>>15),2246822507)^Math.imul(d^(a>>>13),3266489909);c=Math.imul(c^(d>>>15),2246822507)^Math.imul(a^(b>>>13),3266489909);d=Math.imul(d^(a>>>15),2246822507)^Math.imul(b^(c>>>13),3266489909);
+return[a,b,c,d].map(x=>(x>>>0).toString(16).padStart(8,"0")).join("")}
+const icsUtc=ms=>new Date(ms).toISOString().replace(/[-:]|\.\d{3}/g,""),icsDay=s=>s.replace(/-/g,""),icsNext=s=>new Date((day(s)+1)*DAY).toISOString().slice(0,10);
+const icsWho=(t,w)=>{const nm=i=>{const n=Array.from(String((t.p&&t.p[i]&&t.p[i].n)||(i?"Partner":"You")));return n.length>40?n.slice(0,40).join("")+"…":n.join("")};return w===2?nm(0)+" and "+nm(1):nm(w===0?0:1)};
+function toIcs(trip,stamp){const t=trip||{},st=stamp instanceof Date&&isFinite(stamp)?stamp:new Date(),seen=new Map(),L=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Meet in the Middle//Calendar file//EN","CALSCALE:GREGORIAN"],ds="DTSTAMP:"+icsUtc(st.getTime()),
+uid=k=>{const j=JSON.stringify(k),n=seen.get(j)||0;seen.set(j,n+1);return"mitm-"+icsHash(j+"#"+n)+"@mitm.invalid"},
+add=(id,rows)=>{L.push("BEGIN:VEVENT","UID:"+id,ds);for(const r of rows)if(r)L.push(r);L.push("END:VEVENT")},
+tx=(name,v)=>v?name+":"+icsText(v):"",when=(d,h)=>fd(d)+(h?" "+t12(h):"");
+for(const l of Array.isArray(t.l)?t.l:[]){if(!l||!dte(l.d))continue;const a=dte(l.a)||l.d,pf=place(l.f),pt=place(l.t),cf=pf?pf.code:String(l.f||""),ct=pt?pt.code:String(l.t||""),
+s=l.dt&&l.at&&pf?localToUtc(l.d,l.dt,pf.tz):NaN,e=l.dt&&l.at&&pt?localToUtc(a,l.at,pt.tz):NaN,timed=isFinite(s)&&isFinite(e)&&e>s,no=!timed&&!(l.dt&&l.at),
+title=(l.fn?String(l.fn):"Flight")+" "+cf+" to "+ct+" ("+icsWho(t,l.w)+")"+(timed?"":no?" - times missing":" - times do not add up"),
+desc=["Who: "+icsWho(t,l.w),l.al?"Airline: "+l.al:"",l.fn?"Flight: "+l.fn:"","Route: "+(pf?pf.city+" ("+pf.code+")":cf)+" to "+(pt?pt.city+" ("+pt.code+")":ct),
+"Departs: "+when(l.d,l.dt)+(l.dt?"":" (time missing)"),"Arrives: "+when(a,l.at)+(l.at?"":" (time missing)"),timed?"Times are local to each airport.":no?"Times missing: add them in the app to get exact times.":"The times do not add up (the arrival is not after the take off), so this entry has no times.","Made with Meet in the Middle. Fares, booking codes, notes and links are not included."].filter(Boolean).map(icsText).join("\\n");
+add(uid(["f",l.w,l.f,l.t,l.d,a,l.dt||"",l.at||"",l.fn||""]),[timed?"DTSTART:"+icsUtc(s):"DTSTART;VALUE=DATE:"+icsDay(l.d),timed?"DTEND:"+icsUtc(e):"DTEND;VALUE=DATE:"+icsDay(icsNext(a>l.d?a:l.d)),"SUMMARY:"+icsText(title),
+"LOCATION:"+icsText(pf?(pf.name?pf.city+" "+pf.name:pf.city)+" ("+pf.code+")":cf),"DESCRIPTION:"+desc])}
+for(const v of Array.isArray(t.ev)?t.ev:[]){if(!v||!dte(v.d))continue;const e=dte(v.e)||v.d;
+add(uid(["e",v.n||"",v.d,e,v.m||""]),["DTSTART;VALUE=DATE:"+icsDay(v.d),"DTEND;VALUE=DATE:"+icsDay(icsNext(e>v.d?e:v.d)),"SUMMARY:"+icsText([v.m,v.n||"Event"].filter(Boolean).join(" "))])}
+L.push("END:VCALENDAR");return L.map(icsFold).join("\r\n")+"\r\n"}
 /* the update time to keep: a positive whole-ish number not in the future, otherwise 0 (the caller then uses the time of the restore) */
 const bkUpdated=(u,now)=>typeof u==="number"&&isFinite(u)&&u>0&&u<=now?Math.floor(u):0;
 /* what a restore leaves out, in words. l is {fl,ev,tx}; past picks "were left out" over "will be left out". "" when nothing is lost. */

@@ -516,7 +516,7 @@ test("harmless normalising is not reported: old fixtures, the 17 old city names,
   assert.equal(names.length, 17);
   assert.deepEqual(lostOf(app, trip("Names", { l: names.map((n, i) => flight({ f: n, t: names[(i + 1) % 17] })) })), { fl: 0, ev: 0, tx: 0 });
   assert.deepEqual(lostOf(app, { title: "Bare" }), { fl: 0, ev: 0, tx: 0 });
-  assert.deepEqual(lostOf(app, { title: "Odd colours", tc: "red", p: [{ n: "A", c: "blue" }, { n: "B" }], l: [{ w: 2, f: "Seattle", t: "Chicago", d: "2027-02-05" }] }), { fl: 0, ev: 0, tx: 0 });
+  assert.deepEqual(lostOf(app, { title: "Missing colours", p: [{ n: "A" }, { n: "B" }], l: [{ w: 2, f: "Seattle", t: "Chicago", d: "2027-02-05" }] }), { fl: 0, ev: 0, tx: 0 });
   assert.equal(app.run(`lossText({fl:0,ev:0,tx:0},false)`), "");
 });
 
@@ -748,4 +748,111 @@ test("an odd entry (null, text, number) in the stored list does not break saving
   app.exec(`delTrip(6)`);
   out = JSON.parse(app.storage.get(LS));
   assert.deepEqual(out.map((x) => (x && x.id) || x), [null, 5, "text", 7]);
+});
+
+// ---- T9 leftovers from T8 (A1 to A4) ----
+
+test("A1: parseBackup also counts a list that is not a list, a person that is not an object, an invalid colour and flight fields this version does not know", () => {
+  const app = load();
+  const sum = (l) => l.fl + l.ev + l.tx;
+  assert.deepEqual(lostOf(app, { title: "A", l: "oops" }), { fl: 1, ev: 0, tx: 0 });
+  assert.deepEqual(lostOf(app, { title: "A", l: { 0: {} } }), { fl: 1, ev: 0, tx: 0 });
+  assert.deepEqual(lostOf(app, { title: "A", ev: 5 }), { fl: 0, ev: 1, tx: 0 });
+  assert.deepEqual(lostOf(app, { title: "A", ev: "x", l: "y" }), { fl: 1, ev: 1, tx: 0 });
+  const p = trip("A").p;
+  assert.equal(sum(lostOf(app, trip("A", { p: [null, p[1]] }))), 1);
+  assert.equal(sum(lostOf(app, trip("A", { p: ["x", 7] }))), 2);
+  assert.deepEqual(lostOf(app, trip("A", { tc: "red" })), { fl: 0, ev: 0, tx: 1 });
+  assert.deepEqual(lostOf(app, trip("A", { p: [{ ...p[0], c: "blue" }, p[1]] })), { fl: 0, ev: 0, tx: 1 });
+  assert.deepEqual(lostOf(app, trip("A", { p: [{ ...p[0], c: 5 }, p[1]] })), { fl: 0, ev: 0, tx: 1 });
+  assert.deepEqual(lostOf(app, trip("A", { l: [flight({ pd: "0", cu: "EUR" })] })), { fl: 0, ev: 0, tx: 2 });
+  assert.deepEqual(lostOf(app, trip("A", { l: [flight({ seat: "12A" }), flight({ seat: "3C" })] })), { fl: 0, ev: 0, tx: 2 });
+});
+
+test("A1: nothing is reported for ordinary trips: old fixtures, the share marker hd, empty colours, stored entries and every field the app writes", () => {
+  const app = load();
+  assert.deepEqual(lostOf(app, OLD), { fl: 0, ev: 0, tx: 0 });
+  assert.deepEqual(lostOf(app, { ...trip("Shared"), hd: 1 }), { fl: 0, ev: 0, tx: 0 });
+  assert.deepEqual(lostOf(app, trip("Blank colours", { tc: "", p: [{ n: "A", c: "", e: "", h: "" }, { n: "B", c: null }] })), { fl: 0, ev: 0, tx: 0 });
+  assert.deepEqual(lostOf(app, trip("Upper case colours", { tc: "#D5DAE2", p: [{ n: "A", c: "#AABBCC" }, { n: "B", c: "#007afc" }] })), { fl: 0, ev: 0, tx: 0 });
+  assert.deepEqual(lostOf(app, trip("All fields", { l: [flight({ fare: "x", px: 1, bk: "y", note: "n", u: "https://example.test/" })] })), { fl: 0, ev: 0, tx: 0 });
+  // a trip as the app itself stores it, after a real save
+  const a2 = load({ now: NOW, storage: {} });
+  a2.exec(`addToStore(newTrip(sample()))`);
+  const stored = JSON.parse(a2.storage.get(LS))[0];
+  assert.deepEqual(lostOf(app, stored.data), { fl: 0, ev: 0, tx: 0 });
+  // a trip as the app clean()s it (every key it writes) is not reported either
+  assert.deepEqual(lostOf(app, JSON.parse(a2.run(`JSON.stringify(clean(${JSON.stringify(stored.data)}))`))), { fl: 0, ev: 0, tx: 0 });
+});
+
+const failed = (app, id = 5) => { app.exec(`openTrip(${id});S.title="Changed";save()`); const real = app.ctx.localStorage.setItem; app.ctx.localStorage.setItem = () => { throw new Error("Quota"); }; app.exec(`flush()`); app.ctx.localStorage.setItem = real; };
+
+test("A2: the 'last change could not be saved' warning goes away when that trip is deleted, opened again or saved, and stays for another trip", () => {
+  const two = () => load({ now: NOW, storage: store([entry(5, trip("Five")), entry(6, trip("Six"))]) });
+  let app = two(); failed(app);
+  assert.equal(app.run("SAVEFAIL"), true);
+  app.exec(`delTrip(6)`);
+  assert.equal(app.run("SAVEFAIL"), true, "another trip deleted: still warns");
+  app.exec(`openTrip(6);showHome()`);
+  assert.equal(app.run("SAVEFAIL"), true, "another trip opened: still warns");
+  assert.match(app.html(), /Your last change could not be saved/);
+  app.exec(`delTrip(5)`);
+  assert.equal(app.run("SAVEFAIL"), false, "the failed trip is deleted");
+  app.exec(`showHome()`);
+  assert.ok(!/Your last change could not be saved/.test(app.html()));
+  app = two(); failed(app);
+  app.exec(`showHome();openTrip(5)`);
+  assert.equal(app.run("SAVEFAIL"), false, "opened again");
+  app = two(); failed(app);
+  app.exec(`S.title="Fixed";save();flush()`);
+  assert.equal(app.run("SAVEFAIL"), false, "saved");
+  // another trip saving fine does not hide the warning about the one that failed
+  app = two(); failed(app);
+  app.exec(`showHome();openTrip(6);S.title="Six edit";save();flush()`);
+  assert.equal(app.run("SAVEFAIL"), true);
+});
+
+test("A3: unreadable stored text can be downloaded as a .txt, and the wording does not promise a safety copy", () => {
+  const app = load({ now: NOW, storage: { [LS]: DAMAGED } });
+  stubDownload(app);
+  const h = app.html();
+  assert.match(h, /id="ud"[^>]*>Download the unreadable data</);
+  assert.ok(!/a copy of the unreadable data is kept first\./.test(h), "no flat promise");
+  assert.match(h, /tries to keep a copy/);
+  app.fire("ud", "click", {});
+  const dl = app.run("DL");
+  assert.equal(dl[0].blob.parts[0], DAMAGED);
+  assert.match(dl[0].blob.type, /^text\/plain/);
+  assert.match(dl[1].click, /^meet-in-the-middle-unreadable-\d{4}-\d{2}-\d{2}\.txt$/);
+  assert.equal(app.storage.get(LS), DAMAGED, "nothing written");
+  assert.ok(!app.writes.length);
+  assert.equal(app.run(`unreadableName(new Date(2027,0,5))`), "meet-in-the-middle-unreadable-2027-01-05.txt");
+  // a readable store has no such button
+  assert.ok(!/id="ud"/.test(load({ storage: store([entry(1, trip("Fine"))]) }).html()));
+  // a blocked store (getItem throws) says so instead of making an empty file
+  const b = load({ storage: { [LS]: DAMAGED } });
+  stubDownload(b);
+  b.ctx.localStorage.getItem = () => { throw new Error("SecurityError"); };
+  b.fire("ud", "click", {});
+  assert.deepEqual(b.run("DL"), []);
+  assert.match(b.run(`$("bkmsg").textContent`), /could not be read/);
+});
+
+test("A4: autosave of a trip that is no longer in storage says so, counts as a failed save and does not add the trip back", () => {
+  const app = load({ now: NOW, storage: store([entry(5, trip("Mine"))]) });
+  app.exec(`openTrip(5)`);
+  app.storage.set(LS, "[]"); // deleted in another tab
+  const w = app.writes.length;
+  app.exec(`S.title="Edited";save();flush()`);
+  assert.equal(app.run(`$("sv").textContent`), "This trip is no longer saved on this device");
+  assert.equal(app.run("SAVEFAIL"), true);
+  assert.equal(app.storage.get(LS), "[]", "not added back");
+  assert.equal(app.writes.length, w);
+  app.exec(`showHome()`);
+  assert.match(app.html(), /Your last change could not be saved/);
+  // a normal save still says Saved
+  const ok = load({ now: NOW, storage: store([entry(5, trip("Mine"))]) });
+  ok.exec(`openTrip(5);S.title="E";save();flush()`);
+  assert.equal(ok.run(`$("sv").textContent`), "Saved on this device");
+  assert.equal(ok.run("SAVEFAIL"), false);
 });
