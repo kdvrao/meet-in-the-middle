@@ -1,0 +1,4 @@
+# Local working files for the AI factory. This repo is public, so they stay out of it.
+.factory/
+.claude/
+CLAUDE.md
