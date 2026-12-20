@@ -122,7 +122,7 @@ test("harness: a missing script file fails loudly, and a single-file page still 
   };
   try {
     fs.cpSync(path.join(path.dirname(FILE), "js"), path.join(dir, "js"), { recursive: true });
-    assert.throws(() => run(HTML.replace("js/core.js?v=2", "js/nope.js?v=2")), /script file is missing: js\/nope\.js/);
+    assert.throws(() => run(HTML.replace(/js\/core\.js\?v=\d+/, "js/nope.js?v=1")), /script file is missing: js\/nope\.js/);
     // single file: every js file pasted into one inline script, like the old page
     const base = path.dirname(FILE);
     let page = HTML;

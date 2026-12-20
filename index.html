@@ -186,10 +186,10 @@ select{font-size:16px!important}textarea{font-size:16px!important}input:not([typ
 <div class="emo panel" id="emo" hidden></div>
 <div class="screen" id="screen" hidden></div>
 <div class="toast" id="toast" role="status"></div>
-<script src="js/land.js?v=2"></script>
-<script src="js/data.js?v=2"></script>
-<script src="js/airports.js?v=2"></script>
-<script src="js/core.js?v=2"></script>
+<script src="js/land.js?v=3"></script>
+<script src="js/data.js?v=3"></script>
+<script src="js/airports.js?v=3"></script>
+<script src="js/core.js?v=3"></script>
 <script>
 if(typeof LAND==="undefined"||typeof C==="undefined"||typeof AIRPORTS==="undefined"||typeof clean==="undefined"){document.body.innerHTML='<p style="padding:24px">This page could not load all of its files. Please reload it. If this keeps happening, check your connection.</p>';throw new Error("script files missing")}
 let PRJ=null,fx=null,fy=null,LIM={X0:W/2,wd:0,wx0:-1e9,wx1:1e9,vx0:-1e9,vx1:1e9,vy0:-1e9,vy1:1e9,x0:-W*.25,x1:W*1.25,y0:-H*.25,y1:H*1.25,minW:W/10,maxW:W*1.6,lon0:0,ppd:1,land:{x0:-1e9,x1:1e9,y0:-1e9,y1:1e9}};/* LIM: how far a person can pan and zoom, set with each fit */
