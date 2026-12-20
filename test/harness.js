@@ -33,14 +33,16 @@ function load(opts = {}) {
   const getEl = (id) => { if (!els.has(id)) els.set(id, makeEl()); return els.get(id); };
   const rafQ = []; // with opts.manualRaf, animation frames wait here until flushRaf() (a hidden browser tab never runs them)
   const mem = new Map(Object.entries(opts.storage || {}));
+  const top = { window: {}, document: {} }; // listeners added to window and document, run by emit()
+  const on = (who) => (type, fn) => { (top[who][type] = top[who][type] || []).push(fn); };
   const ctx = {
-    document: { getElementById: getEl, addEventListener() {}, querySelector: () => makeEl(), querySelectorAll: () => [], body: { className: "" } },
+    document: { getElementById: getEl, addEventListener: on("document"), visibilityState: "visible", querySelector: () => makeEl(), querySelectorAll: () => [], body: { className: "" } },
     localStorage: { getItem: (k) => (mem.has(k) ? mem.get(k) : null), setItem: (k, v) => mem.set(k, String(v)) },
     location: { hash: opts.hash || "", origin: "https://example.test", pathname: "/meet-in-the-middle/" },
     history: { replaceState() {} },
     matchMedia: () => ({ matches: false }),
     requestAnimationFrame: (fn) => { if (opts.manualRaf) { rafQ.push(fn); return 0; } fn(0); return 0; },
-    addEventListener() {}, confirm: () => true, navigator: {},
+    addEventListener: on("window"), confirm: () => true, navigator: {},
     innerWidth: 1000, innerHeight: 700,
     btoa: (s) => Buffer.from(s, "latin1").toString("base64"),
     atob: (s) => Buffer.from(s, "base64").toString("latin1"),
@@ -64,6 +66,8 @@ function load(opts = {}) {
       if (PROPS.has(type) && typeof el["on" + type] === "function") el["on" + type](e);
       for (const fn of el.listeners[type] || []) fn(e);
     },
+    // emit("window"|"document", type): run the listeners the page added there, e.g. pagehide
+    emit: (who, type) => { for (const fn of top[who][type] || []) fn({ type, target: ctx[who] }); },
     el: (id) => getEl(id).innerHTML, // innerHTML of one element, e.g. "strip"
   };
 }

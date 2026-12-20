@@ -363,19 +363,32 @@ h+=L.map(({l,k})=>{const sel=SEL&&SEL.t==="l"&&SEL.k===k;return gaps(k)+`<div cl
 h+=`<h3>Events</h3>`+S.ev.map((v,k)=>`<div class="ev"><button class="em" data-emo="${k}" aria-label="Choose emoji">${esc(v.m)}</button><input type="date" data-e="${k}" data-f="d" min="1900-01-01" max="2200-12-31" value="${esc(v.d)}" aria-label="Start"><input type="date" data-e="${k}" data-f="e" min="1900-01-01" max="2200-12-31" value="${esc(v.e)}" aria-label="End"><button class="x" data-x="${k}" aria-label="Remove event">×</button></div>`).join("")+`<button class="lk" id="addev">Add event</button>`;
 const sc=$("scroll"),y=sc.scrollTop;sc.innerHTML=h;sc.scrollTop=y;if(RO)sc.querySelectorAll("input").forEach(i=>i.readOnly=true)}
 const AL={AC:"Air Canada",DL:"Delta",UA:"United",AA:"American",WN:"Southwest",B6:"JetBlue",AS:"Alaska",F9:"Frontier",NK:"Spirit",WS:"WestJet",BA:"British Airways",AF:"Air France",LH:"Lufthansa"};
-const MO=/(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?\s+(\d{1,2})(?:st|nd|rd|th)?(?:,?\s+(\d{4}))?/i;
+const MN="Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec",RMO="(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)(?![a-z])",MAXT=200000;
+/* every date in the text, in order: {index,end,d}; d is "" for an impossible date. Each word is visited once, so the time stays linear. */
+function dates(s){const out=[],tok=/(\d{4}-\d{2}-\d{2})|[a-z]+/gi,mon=new RegExp(MN,"i"),real=new RegExp("^"+RMO,"i"),next=new RegExp("(?:[^\\S\\r\\n]{1,3}|-)"+RMO,"iy");
+const mf=/\.?(\s+)(?!\d{4}(?!\d|:\d)|\d{1,2}:\d)(\d{1,2})(?:st|nd|rd|th)?(?:,?\s+(\d{4}))?/iy;/* after the month: day, year. Never a 4-digit year or a time as the day */
+const yr=/\.?(?:(?:,?\s+|-)((?:19|20|21)\d\d|2200)(?!\d|:\d)|-(\d\d)(?![\d:]))/y;/* after a day-first month: 2027 or -27 */
+const mk=(y,mo,n)=>{let d=Date.UTC(+y||new Date().getUTCFullYear(),mo,n);if(!y&&d<Date.now()-30*DAY)d=Date.UTC(new Date().getUTCFullYear()+1,mo,n);const x=new Date(d);return x.getUTCMonth()===mo&&x.getUTCDate()===n?x.toISOString().slice(0,10):""};
+let end=0;for(let m;m=tok.exec(s);){if(m[1]){end=tok.lastIndex;out.push({index:m.index,end,d:m[1]});continue}
+const j=m[0].search(mon);if(j<0)continue;const i=m.index+j,e=tok.lastIndex,mo=MN.split("|").findIndex(x=>x.toLowerCase()===s.slice(i,i+3).toLowerCase()),isM=real.test(m[0]);
+mf.lastIndex=e;let f=mf.exec(s);if(f&&!isM&&!f[3]){next.lastIndex=mf.lastIndex;if(next.test(s))f=null}/* "Juneau 5 Feb": the 5 belongs to Feb */
+if(isM&&(!f||(/[\r\n]/.test(f[1])&&!f[3]))){/* day-first. The number must stand alone on the same line: not part of a time, price, range or flight number */
+const c=s.slice(Math.max(0,m.index-16),m.index),b=c.match(/(\d{1,2})(?:st|nd|rd|th)?(?:[^\S\r\n]{1,3}|-)$/i),p=b?c.slice(0,b.index):"",fl=p.match(/(?:^|\W)([A-Z][A-Z0-9]|[0-9][A-Z])\s?$/);
+if(b&&m.index-c.length+b.index>=end&&!/[\w$+]$|\d[:.,\/-]$/.test(p)&&!(fl&&!/^(AM|PM|ON)$/.test(fl[1]))){yr.lastIndex=e;const y=yr.exec(s);
+if(y||m[0]!=="may"){end=tok.lastIndex=y?yr.lastIndex:e;out.push({index:m.index-c.length+b.index,end,d:mk(y&&(y[1]||"20"+y[2]),mo,+b[1])});continue}}}
+if(f){end=tok.lastIndex=mf.lastIndex;out.push({index:i,end,d:mk(f[3],mo,+f[2])})}}return out}
 function parseTxt(t,who){const byCode={};for(const[n,v]of Object.entries(C))byCode[v[3]]=n;
 const to24=(h,m,ap)=>{h=+h;if(ap){ap=ap.toLowerCase();if((h>=1&&h<=12)||(h===0&&ap==="am"))h=h%12+(ap==="pm"?12:0);else if(!(ap==="pm"&&h>12&&h<24))return""}return String(h).padStart(2,"0")+":"+m};
-const pd=s=>{let m=s.match(/\d{4}-\d{2}-\d{2}/);if(m)return m[0];m=s.match(MO);if(!m)return"";const mo="jan feb mar apr may jun jul aug sep oct nov dec".split(" ").indexOf(m[1].toLowerCase()),y=+m[3]||new Date().getUTCFullYear();
-let d=Date.UTC(y,mo,+m[2]);if(!m[3]&&d<Date.now()-30*DAY)d=Date.UTC(y+1,mo,+m[2]);const x=new Date(d);if(x.getUTCMonth()!==mo||x.getUTCDate()!==+m[2])return"";return x.toISOString().slice(0,10)};
-const F=[...t.matchAll(/\b([A-Z][A-Z0-9]|[0-9][A-Z])\s?(\d{2,4})\b/g)].filter(m=>!/^(AM|PM)$/.test(m[1])),out=[];
-const DR=/\d{4}-\d{2}-\d{2}|(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?\s+\d{1,2}(?:st|nd|rd|th)?(?:,?\s+\d{4})?/gi,TR=/\b(\d{1,2}):(\d{2})\s?([AaPp][Mm])?/g;
-F.forEach((m,i)=>{let ch=t.slice(m.index,i+1<F.length?F[i+1].index:t.length);const pre=t.slice(0,m.index),t0=[...ch.matchAll(TR)];
-if(t0.length>1){const cut=[...ch.matchAll(DR)].find(x=>x.index>t0[1].index);if(cut)ch=ch.slice(0,cut.index)}
+const onMo=new RegExp("^(?:[^\\S\\r\\n]{1,3}|-)"+RMO,"i");/* "ON 05 FEB" is a date, not flight ON05 */
+const F=[...t.matchAll(/\b([A-Z][A-Z0-9]|[0-9][A-Z])\s?(\d{2,4})\b/g)].filter(m=>!/^(AM|PM)$/.test(m[1])&&!(m[1]==="ON"&&onMo.test(t.slice(m.index+m[0].length,m.index+m[0].length+16)))),out=[],DS=dates(t);let di=0;
+const TR=/\b(\d{1,2}):(\d{2})\s?([AaPp][Mm])?/g;
+F.forEach((m,i)=>{const st=m.index,en=i+1<F.length?F[i+1].index:t.length;let ch=t.slice(st,en);while(di<DS.length&&DS[di].index<st)di++;
+const here=[];for(let x=di;x<DS.length&&DS[x].index<en;x++)if(DS[x].end<=en)here.push(DS[x]);const t0=[...ch.matchAll(TR)];
+if(t0.length>1){const cut=here.find(x=>x.index-st>t0[1].index);if(cut)ch=ch.slice(0,cut.index-st)}
 let ap=[...ch.matchAll(/\b[A-Z]{3}\b/g)].map(x=>x[0]).filter(c=>byCode[c]);ap=ap.filter((c,j)=>c!==ap[j-1]);
 if(ap.length<2){const pos=[];for(const n of Object.keys(C)){const j=ch.toLowerCase().indexOf(n.toLowerCase());if(j>=0)pos.push([j,C[n][3]])}pos.sort((a,b)=>a[0]-b[0]);ap=pos.map(x=>x[1])}
-const tm=[...ch.matchAll(TR)];let d="";const own=[...ch.matchAll(DR)].filter(x=>!tm.length||x.index<tm[0].index);
-if(own.length)d=pd(own[0][0]);else{const all=[...pre.matchAll(DR)];if(all.length)d=pd(all[all.length-1][0])}
+const tm=[...ch.matchAll(TR)];const own=here.find(x=>!tm.length||x.index-st<tm[0].index);
+const prev=DS[di-1]&&DS[di-1].end>st?DS[di-2]:DS[di-1],d=(own||prev||{d:""}).d;/* its own date, else the last one before it */
 if(ap.length<2||tm.length<2||!dte(d))return;const px=ch.match(/\$\s?([\d,]+\.\d{2})/);
 const l={w:who,f:byCode[ap[0]],t:byCode[ap[1]],d,a:d,dt:to24(tm[0][1],tm[0][2],tm[0][3]),at:to24(tm[1][1],tm[1][2],tm[1][3]),al:AL[m[1]]||"",fn:m[1]+m[2],fare:"",px:px?parseFloat(px[1].replace(/,/g,"")):0,bk:"",note:"",u:""};
 if(!tim(l.dt)||!tim(l.at))return;/* an impossible time (24:10, 9:75) or date (2027-99-05) skips this flight */
@@ -409,7 +422,7 @@ if(b.dataset.w!==undefined){ED.l.w=+b.dataset.w;$("sheet").querySelectorAll(".se
 else if(a==="close")closeSheet();else if(a==="swap"){const l=ED.l;[l.f,l.t]=[l.t,l.f];renderSheet()}
 else if(a==="save"){const l=ED.l;l.px=l.px===""?0:l.px;arrDate(l);const add=ED.k<0;if(add){S.l.push(l);SEL={t:"l",k:S.l.length-1};T=win(l)[0]-.02}else S.l[ED.k]=l;closeSheet();midDirty=true;commit(add?"Flight added":"Flight saved")}
 else if(a==="del"){S.l.splice(ED.k,1);SEL=null;closeSheet();commit("Flight deleted")}
-else if(b.id==="imp"){const r=parseTxt(ED.txt,ED.l.w);if(!r.length){toast("No flights found. Try entering one manually.");return}if(S.l.length+r.length>MAXL){toast("A trip can hold up to "+MAXL+" flights.");return}S.l.push(...r);closeSheet();commit("Imported "+r.length+" flight"+(r.length>1?"s":"")+". Check the details.")}};
+else if(b.id==="imp"){const long=ED.txt.length>MAXT?" Only the first 200,000 characters were read.":"",r=parseTxt(ED.txt.slice(0,MAXT),ED.l.w);if(!r.length){toast("No flights found. Try entering one manually."+long);return}if(S.l.length+r.length>MAXL){toast("A trip can hold up to "+MAXL+" flights."+long);return}S.l.push(...r);closeSheet();commit("Imported "+r.length+" flight"+(r.length>1?"s":"")+". Check the details."+long)}};
 document.addEventListener("keydown",e=>{if(e.key==="Escape"){if(!$("emo").hidden)$("emo").hidden=true;else if(!$("sheet").hidden)closeSheet()}});
 $("scroll").oninput=e=>{const t=e.target;if(t.id==="ttl"){S.title=t.value}else if(t.dataset.p!==undefined){S.p[+t.dataset.p].n=t.value;$("stat").innerHTML=status()}else if(t.dataset.e!==undefined){/* while typing, only a complete valid date is stored; anything else waits for focusout */if(!dte(t.value))return;S.ev[+t.dataset.e][t.dataset.f]=t.value;save();evChanged();return}save()};
 $("scroll").addEventListener("focusout",e=>{const t=e.target,v=t.dataset&&S.ev[+t.dataset.e];if(!v||t.dataset.e===undefined)return;const f=t.dataset.f;
@@ -461,25 +474,27 @@ let RO=false,CUR=null,svT=null;
 const LS="mitm.trips",loadAll=()=>{try{const a=JSON.parse(localStorage.getItem(LS));return Array.isArray(a)?a:[]}catch(e){return[]}},storeAll=a=>localStorage.setItem(LS,JSON.stringify(a));
 const blank=()=>({title:"New trip",p:sample().p.map(p=>({...p})),tc:"#d5dae2",ev:[],l:[]});
 const svt=t=>{const e=$("sv");if(e)e.textContent=t};
-function save(){if(RO||CUR==null)return;svt("Saving...");clearTimeout(svT);svT=setTimeout(()=>{try{const a=loadAll(),t=a.find(x=>x.id===CUR);if(t){t.title=S.title;t.data=S;t.updated=Date.now();storeAll(a)}svt("Saved on this device")}catch(e){svt("Could not save")}},400)}
+function save(){if(RO||CUR==null)return;svt("Saving...");clearTimeout(svT);svT=setTimeout(flush,400)}
+/* write a waiting edit now. Call it before S or CUR changes, so it always goes into the trip it was made in; does nothing if no edit is waiting */
+function flush(){if(svT===null)return;clearTimeout(svT);svT=null;if(RO||CUR==null)return;try{const a=loadAll(),t=a.find(x=>x.id===CUR);if(t){t.title=S.title;t.data=S;t.updated=Date.now();storeAll(a)}svt("Saved on this device")}catch(e){svt("Could not save")}}
 const enc=()=>btoa(unescape(encodeURIComponent(JSON.stringify(S)))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
 const dec=h=>JSON.parse(decodeURIComponent(escape(atob(h.replace(/-/g,"+").replace(/_/g,"/")))));
 function enterTrip(bar){document.body.className="trip"+(RO?" ro":"");$("screen").hidden=true;$("bar2").innerHTML=bar;SEL=null;fitKey="";drawMap.hk=null;thumb.s=null;sync.k=null;closeSheet();playing=false;$("play").innerHTML=PL;
 T=range()[0]+1;drawStrip();sync(true);/* reset now: a browser may not run animation frames (hidden tab), so the new trip must not wait for one */
 requestAnimationFrame(()=>{sizeMap(true);sync(true)})}
-function showHome(){document.body.className="home";const sc=$("screen");sc.hidden=false;const list=loadAll().filter(t=>t&&typeof t==="object").map(t=>({id:+t.id||0,title:t.title,updated:+t.updated||0})).sort((a,b)=>b.updated-a.updated);
+function showHome(){flush();document.body.className="home";const sc=$("screen");sc.hidden=false;const list=loadAll().filter(t=>t&&typeof t==="object").map(t=>({id:+t.id||0,title:t.title,updated:+t.updated||0})).sort((a,b)=>b.updated-a.updated);
 sc.innerHTML=`<div class="hcard panel"><div class="hh2"><div><div class="brand">Meet in the Middle</div><div class="sub2">Plan trips between the people you miss</div></div></div><h3>Your trips</h3><div class="tl">${list.map(t=>`<div class="tc" data-id="${t.id}" tabindex="0" role="button"><div><b>${esc(t.title)}</b><span>Updated ${new Date(t.updated).toLocaleDateString("en",{month:"short",day:"numeric"})}</span></div><button class="x" data-del="${t.id}" aria-label="Delete trip">×</button></div>`).join("")||'<div class="empty"><b>Start your first trip</b><p>Add flights, see where each of you is on a shared map and calendar, then send a link. Trips are saved in this browser.</p></div>'}</div><div class="act2"><button class="p" id="nt">New trip</button><button id="ex">See an example</button></div></div>`;
 const mk=d=>{const a=loadAll(),id=Date.now();a.push({id,title:d.title,data:d,updated:id});storeAll(a);openTrip(id)};
 $("nt").onclick=()=>mk(blank());$("ex").onclick=()=>mk(sample());
 sc.querySelector(".tl").onclick=e=>{const d=e.target.closest("[data-del]");if(d){if(confirm("Delete this trip from this browser?")){storeAll(loadAll().filter(t=>t.id!==+d.dataset.del));showHome()}return}const c=e.target.closest(".tc");if(c)openTrip(+c.dataset.id)}}
-function openTrip(id){const t=loadAll().find(x=>x&&x.id===id);if(!t)return showHome();S=clean(Object.assign({},t.data,{title:t.title}));norm();RO=false;CUR=id;
+function openTrip(id){flush();const t=loadAll().find(x=>x&&x.id===id);if(!t)return showHome();S=clean(Object.assign({},t.data,{title:t.title}));norm();RO=false;CUR=id;
 enterTrip('<button id="back">← Trips</button><span class="sp"></span><span id="sv">Saved on this device</span>');$("back").onclick=showHome}
-function openShared(h){S=clean(dec(h));norm();RO=true;CUR=null;
+function openShared(h){flush();S=clean(dec(h));norm();RO=true;CUR=null;
 enterTrip('<span>Shared trip, view only</span><span class="sp"></span><button class="p" id="cpy">Save a copy</button>');
 $("cpy").onclick=()=>{const a=loadAll(),id=Date.now(),d=clean(S);a.push({id,title:d.title,data:d,updated:id});storeAll(a);history.replaceState(null,"",location.pathname);openTrip(id)}}
 function route(){const h=location.hash;if(h.startsWith("#t=")){try{return openShared(h.slice(3))}catch(e){}}showHome()}
 function openShare(){if(RO||CUR==null)return;const v=location.origin+location.pathname+"#t="+enc();
 $("sheet").innerHTML=`<div class="card" role="dialog" aria-modal="true" aria-label="Share trip"><div class="sh"><h2>Share trip</h2><button class="x" data-a="close" aria-label="Close">×</button></div><label>Link<div class="cp"><input readonly value="${esc(v)}"><button data-cp="${esc(v)}">Copy</button></div></label><p class="hint">Anyone with this link sees the trip as it is right now and can save their own copy. If you change the trip later, send a new link. The link also works as a backup.</p></div>`;ED=null;$("sheet").hidden=false}
-addEventListener("hashchange",route);
+addEventListener("hashchange",route);addEventListener("pagehide",flush);document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")flush()});
 norm();T=range()[0]+1;drawStrip();sync();route();
 </script></body></html>
