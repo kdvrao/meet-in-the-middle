@@ -8,11 +8,14 @@ const FILE = process.env.INDEX_HTML || path.join(__dirname, "..", "index.html");
 const HTML = fs.readFileSync(FILE, "utf8");
 const SCRIPT = /<script>([\s\S]*)<\/script>/.exec(HTML)[1];
 
+const PROPS = new Set(["click", "input", "change", "keydown", "keyup", "pointerdown", "pointerup", "pointermove", "pointercancel", "wheel", "submit", "focus", "blur"]);
+
 function makeEl() {
   const store = {
     dataset: {}, style: { setProperty() {} }, innerHTML: "", textContent: "", value: "", hidden: false,
     className: "", offsetHeight: 0, offsetWidth: 0, offsetLeft: 0, clientWidth: 0, scrollTop: 0, scrollLeft: 0,
-    firstChild: null,
+    firstChild: null, listeners: {},
+    addEventListener(type, fn) { (store.listeners[type] = store.listeners[type] || []).push(fn); },
     classList: { add() {}, remove() {}, toggle() {}, contains: () => false },
     getBoundingClientRect: () => ({ width: 1000, height: 700, left: 0, top: 0, right: 1000, bottom: 700 }),
     querySelectorAll: () => [], querySelector: () => makeEl(), closest: () => null,
@@ -52,6 +55,13 @@ function load(opts = {}) {
     run: (code) => { const r = vm.runInContext(`JSON.stringify((()=>{return ${code}})())`, ctx); return r === undefined ? undefined : JSON.parse(r); },
     exec: (code) => vm.runInContext(code, ctx),
     html: () => [...els.values()].map((e) => e.innerHTML).join("\n"),
+    // fire(id, type, target): like the browser would. Calls the on<type> property only for types browsers have as properties,
+    // then every listener recorded by addEventListener. focusin/focusout have NO property in browsers, so only listeners run.
+    fire: (id, type, target) => {
+      const el = getEl(id), e = { type, target };
+      if (PROPS.has(type) && typeof el["on" + type] === "function") el["on" + type](e);
+      for (const fn of el.listeners[type] || []) fn(e);
+    },
     el: (id) => getEl(id).innerHTML, // innerHTML of one element, e.g. "strip"
   };
 }
