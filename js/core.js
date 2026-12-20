@@ -134,11 +134,26 @@ if(together&&inF)total++;if(inV)perDay.push({n:d,together,c0,c1})}
 const r={perDay,total};DTC={D,h0,h1,n,a,b,r};return r}
 /* range(): the days the scrubber, play and the strip cover. Longer than MAXD days is cut to the busiest MAXD-day stretch (stored flights are untouched). */
 /* no flights: today..today+7 joined with the event days when that fits in MAXD, otherwise the days from the first event (at least 8, at most MAXD+1) */
-function noFl(){const n=Math.floor(Date.now()/DAY),E=S.ev.map(v=>[day(v.d),Math.max(day(v.d),day(v.e||v.d))]).filter(x=>isFinite(x[0])&&isFinite(x[1]));
+/* today and the clock. "Today" is the viewer's own calendar date (not UTC), as a day number like day(). The clock is the page's Date (the tests fix it). */
+const localDay=d=>Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/DAY;
+/* milliseconds from d to the next local midnight (the day after, built from the calendar, so a 23 or 25 hour day is right) */
+const msToNextDay=d=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+1)-d;
+function noFl(){const n=localDay(new Date()),E=S.ev.map(v=>[day(v.d),Math.max(day(v.d),day(v.e||v.d))]).filter(x=>isFinite(x[0])&&isFinite(x[1]));
 if(!E.length)return{a:n,b:n+7,cut:false};const lo=Math.min(n,...E.map(x=>x[0])),hi=Math.max(n+7,...E.map(x=>x[1]));
 if(hi-lo<=MAXD)return{a:lo,b:hi,cut:false};const a=Math.min(...E.map(x=>x[0])),b=Math.max(...E.map(x=>x[1]),a+7);return b-a>MAXD?{a,b:a+MAXD,cut:true}:{a,b,cut:false}}
 function range(){if(!S.l.length){const r=noFl();return[r.a,r.b]}
 return derived().rg}
+/* countdown(): from the perDay list of daysTogether() (so it can never disagree with the days together number) and today's day number.
+   {kind:"now",left}: today is a day together; left counts today and the days together right after it, so the last day is 1.
+   {kind:"future",days}: the next day together is that many days away (at least 1). null: nothing is left (past trip, never together, empty trip). */
+function countdown(perDay,today){let i=perDay.findIndex(d=>d.together&&d.n>=today);if(i<0)return null;const f=perDay[i];
+if(f.n>today)return{kind:"future",days:f.n-today};
+let left=0;while(i<perDay.length&&perDay[i].together&&perDay[i].n===today+left){left++;i++}return{kind:"now",left}}
+const countdownText=c=>!c?"":c.kind==="future"?"Together in "+c.days+(c.days===1?" day":" days"):c.left===1?"Together now, last day":"Together now, "+c.left+" days left";
+/* the countdown for the open trip: the days together count over the trip's own days, the same days the days together number counts */
+function countdownNow(today){const D=derived();if(!S.l.length||!D.full)return null;return countdown(daysTogether(S,D.full[0],D.full[1]).perDay,today)}
+/* the time to open a trip at: today when the trip has flights and today is inside its days, else the first day after the start (a trip with no flights has no trip days, so it opens as before) */
+function initialT(today){const[a,b]=range();return S.l.length&&today>=a&&today<=b?today+.5:a+1}
 const fmtT=t=>new Date(t*DAY).toLocaleString("en",{weekday:"short",month:"short",day:"numeric",hour:"numeric",minute:"2-digit",timeZone:"UTC"});
 const iso=n=>new Date(n*DAY).toISOString().slice(0,10);
 function arrDate(l){let n=day(l.d);l.a=iso(n);while(abs(l,1)<=abs(l,0)&&n<day(l.d)+2){n++;l.a=iso(n)}}

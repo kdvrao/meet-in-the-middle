@@ -67,7 +67,8 @@ function load(opts = {}) {
     innerWidth: 1000, innerHeight: 700,
     btoa: (s) => Buffer.from(s, "latin1").toString("base64"),
     atob: (s) => Buffer.from(s, "base64").toString("latin1"),
-    setTimeout, clearTimeout, console,
+    // a long timer (the page's one wait for midnight) must not keep node alive after the tests finish
+    setTimeout: (fn, ms, ...a) => { const h = setTimeout(fn, ms, ...a); if (ms > 60000 && h.unref) h.unref(); return h; }, clearTimeout, console,
   };
   ctx.window = ctx;
   vm.createContext(ctx);

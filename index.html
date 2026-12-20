@@ -133,6 +133,10 @@ body:not(.trip) :is(.side,.dock,.mc,.pill,.chip,.fcall,#showside){display:none!i
 @media(max-width:820px){.pvc input,.pvc textarea,#txt{font-size:16px}}
 @media(max-width:520px){.pvg{grid-template-columns:1fr 1fr}.pvg>:first-child{grid-column:1/-1}.pvn,.pvq,.pvr>button{margin-left:0}}@media(max-width:360px){.pvg{grid-template-columns:1fr}}
 .ro .foot,.ro .sw,.ro #addev,.ro .ev .x,.ro [data-act=edit]{display:none}.ro .ttl,.ro .pn input,.ro .ev input,.ro .pe,.ro .em{pointer-events:none}
+.cd{margin:-6px 0 12px;padding:9px 12px;border-radius:12px;background:var(--raised);font-weight:700;min-width:0;overflow-wrap:anywhere}.cd[hidden]{display:none}
+.dc.today b{color:var(--blue)}.tdl{font-style:normal;font-size:9px;font-weight:700;letter-spacing:.3px;text-transform:uppercase;background:var(--blue);color:#fff;border-radius:6px;padding:1px 5px}
+.evn{grid-column:1/-1;display:block;min-width:0;font-size:11px;color:var(--ash)}.evn input{min-width:0;margin-top:3px}
+@media(max-width:820px){.evn input{font-size:16px;min-height:44px}}
 </style></head><body><div class="map" id="map"></div>
 <div class="pill panel" id="stat"></div>
 <div class="chip panel" id="chip" hidden></div>
@@ -154,7 +158,7 @@ if(typeof LAND==="undefined"||typeof C==="undefined"||typeof AIRPORTS==="undefin
 let PRJ=null,fx=null,fy=null,LIM={X0:W/2,wd:0,wx0:-1e9,wx1:1e9,vx0:-1e9,vx1:1e9,vy0:-1e9,vy1:1e9,x0:-W*.25,x1:W*1.25,y0:-H*.25,y1:H*1.25,minW:W/10,maxW:W*1.6,lon0:0,ppd:1,land:{x0:-1e9,x1:1e9,y0:-1e9,y1:1e9}};/* LIM: how far a person can pan and zoom, set with each fit */
 const px=c=>{const p=place(c)||place("ATL");return PRJ(p.lat,p.lon)};/* the page keeps a place by its stored key (an old name or a code); place() gives where it is */
 const pinKeys=()=>[...new Set([...S.l.flatMap(l=>[l.f,l.t]),...S.p.map((p,i)=>{const w=whereAt(i,T);return w&&w.city})].map(pc).filter(Boolean))];/* one pin per airport: an old name and its code are the same pin */
-let T=0,playing=false,last=0;
+let T=0,playing=false,last=0,TD=localDay(new Date());/* TD: today as a day number, the viewer's own date; dayRoll() keeps it right */
 const $=id=>document.getElementById(id);
 const col=w=>esc(w===2?S.tc:S.p[w].c);
 const who=w=>w===2?"Both":S.p[w].n;
@@ -315,23 +319,29 @@ E.forEach(x=>{let l=lanes.findIndex(end=>end<x.s);if(l<0){l=lanes.length;lanes.p
 let h="";const dt=daysTogether(S,a2,b2),dw="SMTWTFS",sw=SEL&&SEL.t==="l"&&S.l[SEL.k]?win(S.l[SEL.k]).map(Math.floor):null;
 for(let n=a2;n<=b2;n++){const{c0,c1,together:t}=dt.perDay[n-a2];
 const d=new Date(n*DAY),ev=E.find(x=>n>=x.s&&n<=x.e),fl=dd.has(n);
-h+=`<button class="dc${t?" t":""}${ev?" e":""}${Math.floor(T)===n?" sel":""}${sw&&(n===sw[0]||n===sw[1])?" fs":""}" data-n="${n}" title="${fmtD(n)}${ev?" "+esc(ev.v.m):""}"><small>${dw[d.getUTCDay()]}</small><b>${d.getUTCDate()}</b><u>${fl||(sw&&n===sw[1])?"✈":"&nbsp;"}</u><span>${dot(S.p[0].c)}${c0?esc(pc(c0)):""}</span><span>${dot(S.p[1].c)}${c1?esc(pc(c1)):""}</span></button>`}
-const bars=E.map(x=>`<button class="evb" data-n="${x.s}" style="left:${(x.s-a2)*62}px;width:${(x.e-x.s+1)*62-6}px;top:${x.l*26}px" title="${x.v.n?esc(x.v.n)+", ":""}${fmtD(x.s0)} to ${fmtD(x.e0)}">${esc(x.v.m||"📌")} ${fmtD(x.s0)}${x.e0>x.s0?" to "+fmtD(x.e0):""}</button>`).join("");
+h+=`<button class="dc${t?" t":""}${ev?" e":""}${Math.floor(T)===n?" sel":""}${sw&&(n===sw[0]||n===sw[1])?" fs":""}${n===TD?" today":""}" data-n="${n}"${n===TD?' aria-current="date"':""} title="${fmtD(n)}${ev?" "+esc(ev.v.m):""}"><small>${n===TD?'<i class="tdl">Today</i>':dw[d.getUTCDay()]}</small><b>${d.getUTCDate()}</b><u>${fl||(sw&&n===sw[1])?"✈":"&nbsp;"}</u><span>${dot(S.p[0].c)}${c0?esc(pc(c0)):""}</span><span>${dot(S.p[1].c)}${c1?esc(pc(c1)):""}</span></button>`}
+const bars=E.map(x=>`<button class="evb" data-n="${x.s}" style="left:${(x.s-a2)*62}px;width:${(x.e-x.s+1)*62-6}px;top:${x.l*26}px" title="${x.v.n?esc(x.v.n)+", ":""}${fmtD(x.s0)} to ${fmtD(x.e0)}"${x.v.n?` aria-label="${esc(x.v.n)}, ${fmtD(x.s0)}${x.e0>x.s0?" to "+fmtD(x.e0):""}"`:""}>${esc(x.v.m||"📌")} ${x.v.n?esc(x.v.n)+", ":""}${fmtD(x.s0)}${x.e0>x.s0?" to "+fmtD(x.e0):""}</button>`).join("");
 TOG=dt.total;const s=$("strip");s.innerHTML=`<div class="sin">${cut?'<div style="position:sticky;left:0;width:max-content;padding:0 6px 4px;font-size:11px;color:var(--ash);white-space:nowrap">Showing about 2 years of a longer trip. Nothing was deleted.</div>':""}<div class="evl" style="height:${lanes.length?lanes.length*26+2:0}px">${bars}</div><div class="days">${h}</div></div>`;
 const c=s.querySelector(".sel");if(c)s.scrollLeft=c.offsetLeft-s.clientWidth/2+c.offsetWidth/2}
+/* the countdown line under the trip dates. It is one element with an id, so dayRoll() can change its text after midnight without redrawing the panel (which would cut into typing). */
+const cdText=()=>countdownText(countdownNow(TD)),cdHtml=()=>{const t=cdText();return`<div class="cd" id="cd"${t?"":" hidden"}>${esc(t)}</div>`};
+/* the date changed (the page stayed open past midnight, or the tab came back on a later day): move today. The time being viewed (T) is not touched and the side panel is not redrawn; only the strip is, and it keeps its scroll place. One timer, set for the next midnight. */
+function dayRoll(){clearTimeout(dayRoll.h);dayRoll.h=setTimeout(dayRoll,msToNextDay(new Date())+1000);
+const n=localDay(new Date());if(n===TD)return;TD=n;const e=$("cd");if(e){const t=cdText();e.textContent=t;e.hidden=!t}
+const s=$("strip"),x=s.scrollLeft;drawStrip();s.scrollLeft=x}
 /* one home choice per person (text only when the trip is view only), and a gentle line for anyone who needs one to count days together */
 function homeRows(){delete CB.h0;delete CB.h1;return`<div class="hm"><div class="sr" id="aps-h" role="status" aria-live="polite"></div>${S.p.map((p,i)=>{const h=homeOf(i);
 if(RO)return h?`<div class="hr"><span class="hn">${esc(p.n)}: home</span><span class="hv">${esc(cn(h))}</span></div>`:"";
 return`<div class="hpw"><label class="hr" for="ap-h${i}"><span class="hn">Home city for ${esc(p.n)}</span><input id="ap-h${i}" class="hs ap" data-ap="h${i}" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="lb-h${i}" aria-haspopup="listbox" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Not set" value="${esc(aplab(h))}"></label><ul class="lb" id="lb-h${i}" role="listbox" aria-label="Home city for ${esc(p.n)}" hidden></ul></div>`}).join("")}${RO?"":S.p.map((p,i)=>needsHome(i)?`<p class="hint">Add a home city for ${esc(p.n)} to count days together.</p>`:"").join("")}</div>`}
 function drawSide(){const D=derived(),L=S.l.map((l,k)=>({l,k})).sort((a,b)=>D.w.get(a.l)[0]-D.w.get(b.l)[0]),[a,b]=D.full||[0,0],act=active().split(","),tot=S.l.reduce((s,l)=>s+(+l.px||0),0);
-let h=`<input class="ttl" id="ttl" value="${esc(S.title)}" aria-label="Trip name" maxlength="60"><div class="meta">${S.l.length?fmtD(a+1)+" to "+fmtD(b-1):"No flights yet"}</div>
+let h=`<input class="ttl" id="ttl" value="${esc(S.title)}" aria-label="Trip name" maxlength="60"><div class="meta">${S.l.length?fmtD(a+1)+" to "+fmtD(b-1):"No flights yet"}</div>${cdHtml()}
 <div class="pp">${S.p.map((p,i)=>`<div class="pn"><button class="pe" data-pe="${i}" style="background:${esc(p.c)}" aria-label="Choose emoji for ${esc(p.n)}">${esc(p.e)}</button><input data-p="${i}" value="${esc(p.n)}" maxlength="1000" aria-label="Traveler ${i+1} name"><button class="sw" data-sw="${i}" style="background:${esc(p.c)}" aria-label="Choose color for ${esc(p.n)}"></button></div>`).join("")}<span class="pn tog"><button class="sw" data-sw="t" style="background:${esc(S.tc)}" aria-label="Choose together color"></button>Together color</span></div>
 ${homeRows()}<div class="kp"><div><b>${TOG}</b><span>days together</span></div><div><b>${S.l.length}</b><span>flights</span></div><div><b>${money(tot)}</b><span>total fares</span></div></div><h3>Itinerary</h3>`;
 h+=L.map(({l,k})=>{const sel=SEL&&SEL.t==="l"&&SEL.k===k;return gaps(k)+`<div class="row${act.includes(String(k))?" on":""}${sel?" sel":""}" data-k="${k}" tabindex="0" role="button">
 <div class="r1"><span class="num" style="background:${col(l.w)};color:${ink(l)}">${legNo(l)}</span><span>${esc(l.al)} ${esc(l.fn)}</span>${whoDots(l.w)}<em>${money(l.px)}</em></div>
 <div class="r2"><div><b>${t12(l.dt)}</b><small>${esc(pc(l.f))}</small></div><div class="ln"><span>${dur(hrs(l))}</span></div><div style="text-align:right"><b>${t12(l.at)}</b><small>${esc(pc(l.t))}</small></div></div>
 <div class="r3">${fd(l.d)}, ${esc(cn(l.f))} to ${esc(cn(l.t))}</div><div class="rp"><i data-k="${k}"></i></div>${sel?`<div class="rd">${l.fare||l.bk?`<div>${esc(l.fare)}${l.fare&&l.bk?", ":""}${esc(l.bk)}</div>`:""}${l.note?`<div>${esc(l.note)}</div>`:""}${LINKOK.test(l.u||"")?`<a href="${esc(l.u)}" target="_blank" rel="noopener">Open booking link</a>`:""}<div><button data-act="edit" data-k="${k}">Edit flight</button></div></div>`:""}</div>`}).join("")||`<div class="empty"><b>No flights yet</b><p>Paste a booking email or add a flight to see your trip on the map.</p></div>`;
-h+=`<h3>Events</h3>`+S.ev.map((v,k)=>`<div class="ev"><button class="em" data-emo="${k}" aria-label="Choose emoji">${esc(v.m)}</button><input type="date" data-e="${k}" data-f="d" min="1900-01-01" max="2200-12-31" value="${esc(v.d)}" aria-label="Start"><input type="date" data-e="${k}" data-f="e" min="1900-01-01" max="2200-12-31" value="${esc(v.e)}" aria-label="End"><button class="x" data-x="${k}" aria-label="Remove event">×</button></div>`).join("")+`<button class="lk" id="addev">Add event</button>`;
+h+=`<h3>Events</h3>`+S.ev.map((v,k)=>`<div class="ev"><button class="em" data-emo="${k}" aria-label="Choose emoji">${esc(v.m)}</button><input type="date" data-e="${k}" data-f="d" min="1900-01-01" max="2200-12-31" value="${esc(v.d)}" aria-label="Start"><input type="date" data-e="${k}" data-f="e" min="1900-01-01" max="2200-12-31" value="${esc(v.e)}" aria-label="End"><button class="x" data-x="${k}" aria-label="Remove event">×</button>${RO&&!v.n?"":`<label class="evn">Name<input data-e="${k}" data-f="n" maxlength="100" autocomplete="off" placeholder="Optional" value="${esc(v.n)}"></label>`}</div>`).join("")+`<button class="lk" id="addev">Add event</button>`;
 const sc=$("scroll"),y=sc.scrollTop;sc.innerHTML=h;sc.scrollTop=y;if(RO)sc.querySelectorAll("input").forEach(i=>i.readOnly=true)}
 function toast(m){const t=$("toast");t.textContent=m;t.classList.add("show");clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove("show"),2600)}
 function commit(msg){save();const[a,b]=range();T=Math.min(Math.max(T,a),b);sync();toast(msg)}
@@ -442,8 +452,9 @@ else if(a==="del"){S.l.splice(ED.k,1);SEL=null;closeSheet();commit("Flight delet
 else if(b.id==="imp")pvStart();else if(a==="pvadd")pvAdd();else if(a==="pvback")pvBack();else if(b.dataset.pvedit!==undefined)pvEditToggle(+b.dataset.pvedit)};
 $("sheet").onchange=e=>{const t=e.target;if(t&&t.dataset&&t.dataset.pvk!==undefined&&ED&&ED.pv)pvTick(+t.dataset.pvk,t.checked)};
 document.addEventListener("keydown",e=>{if(e.key==="Escape"){if(!$("emo").hidden)$("emo").hidden=true;else if(!$("sheet").hidden)closeSheet()}});
-$("scroll").oninput=e=>{const t=e.target;if(t.dataset&&t.dataset.ap){cbIn(t.dataset.ap,t.value);return}if(t.id==="ttl"){S.title=t.value}else if(t.dataset.p!==undefined){S.p[+t.dataset.p].n=t.value;$("stat").innerHTML=status()}else if(t.dataset.e!==undefined){/* while typing, only a complete valid date is stored; anything else waits for focusout */if(!dte(t.value))return;S.ev[+t.dataset.e][t.dataset.f]=t.value;save();evChanged();return}save()};
-$("scroll").addEventListener("focusout",e=>{const t=e.target;if(t.dataset&&t.dataset.ap){if(!RO&&!(e.relatedTarget&&e.relatedTarget.closest&&e.relatedTarget.closest(".lb")))cbBlur(t.dataset.ap);return}const v=t.dataset&&S.ev[+t.dataset.e];if(!v||t.dataset.e===undefined)return;const f=t.dataset.f;
+$("scroll").oninput=e=>{const t=e.target;if(t.dataset&&t.dataset.ap){cbIn(t.dataset.ap,t.value);return}if(t.id==="ttl"){S.title=t.value}else if(t.dataset.p!==undefined){S.p[+t.dataset.p].n=t.value;$("stat").innerHTML=status()}else if(t.dataset.e!==undefined){if(t.dataset.f==="n"){const v=S.ev[+t.dataset.e];if(v){v.n=t.value;save();drawStrip()}return}/* a name is stored as typed; only the strip shows it, so the panel is left alone */
+/* while typing, only a complete valid date is stored; anything else waits for focusout */if(!dte(t.value))return;S.ev[+t.dataset.e][t.dataset.f]=t.value;save();evChanged();return}save()};
+$("scroll").addEventListener("focusout",e=>{const t=e.target;if(t.dataset&&t.dataset.ap){if(!RO&&!(e.relatedTarget&&e.relatedTarget.closest&&e.relatedTarget.closest(".lb")))cbBlur(t.dataset.ap);return}const v=t.dataset&&S.ev[+t.dataset.e];if(!v||t.dataset.e===undefined||t.dataset.f==="n")return;const f=t.dataset.f;
 /* a half-typed or impossible date reads as "" with badInput: keep the stored date. Only a truly empty field clears. */
 if(t.validity&&t.validity.badInput){toast(BADMSG);t.value="";t.value=v[f]}
 else if(t.value===""){if(v[f]!==""){v[f]="";save();/* redraw after the click that may have caused this focusout, or it is lost */setTimeout(evChanged,700)}}
@@ -496,7 +507,7 @@ function save(){if(RO||CUR==null)return;svt("Saving...");clearTimeout(svT);svT=s
 /* write a waiting edit now. Call it before S or CUR changes, so it always goes into the trip it was made in; does nothing if no edit is waiting */
 function flush(){if(svT===null)return;clearTimeout(svT);svT=null;if(RO||CUR==null)return;try{const a=loadAll(),t=a.find(x=>x.id===CUR);if(t){t.title=S.title;t.data=S;t.updated=Date.now();storeAll(a)}svt("Saved on this device")}catch(e){svt("Could not save")}}
 function enterTrip(bar){document.body.className="trip"+(RO?" ro":"");$("screen").hidden=true;$("bar2").innerHTML=bar;SEL=null;fitKey="";drawMap.hk=null;thumb.s=null;sync.k=null;closeSheet();playing=false;$("play").innerHTML=PL;
-T=range()[0]+1;drawStrip();sync(true);/* reset now: a browser may not run animation frames (hidden tab), so the new trip must not wait for one */
+TD=localDay(new Date());T=initialT(TD);drawStrip();sync(true);/* reset now: a browser may not run animation frames (hidden tab), so the new trip must not wait for one */
 requestAnimationFrame(()=>{sizeMap(true);sync(true)})}
 function showHome(){flush();document.body.className="home";const sc=$("screen");sc.hidden=false;const list=loadAll().filter(t=>t&&typeof t==="object").map(t=>({id:+t.id||0,title:t.title,updated:+t.updated||0})).sort((a,b)=>b.updated-a.updated);
 sc.innerHTML=`<div class="hcard panel"><div class="hh2"><div><div class="brand">Meet in the Middle</div><div class="sub2">Plan trips between the people you miss</div></div></div><h3>Your trips</h3><div class="tl">${list.map(t=>`<div class="tc" data-id="${t.id}" tabindex="0" role="button"><div><b>${esc(t.title)}</b><span>Updated ${new Date(t.updated).toLocaleDateString("en",{month:"short",day:"numeric"})}</span></div><button class="x" data-del="${t.id}" aria-label="Delete trip">×</button></div>`).join("")||'<div class="empty"><b>Start your first trip</b><p>Add flights, see where each of you is on a shared map and calendar, then send a link. Trips are saved in this browser.</p></div>'}</div><div class="act2"><button class="p" id="nt">New trip</button><button id="ex">See an example</button></div></div>`;
@@ -511,6 +522,6 @@ $("cpy").onclick=()=>{const a=loadAll(),id=Date.now(),d=clean(S);a.push({id,titl
 function route(){const h=location.hash;if(h.startsWith("#t=")){try{return openShared(h.slice(3))}catch(e){}}showHome()}
 function openShare(){if(RO||CUR==null)return;const v=location.origin+location.pathname+"#t="+enc();
 $("sheet").innerHTML=`<div class="card" role="dialog" aria-modal="true" aria-label="Share trip"><div class="sh"><h2>Share trip</h2><button class="x" data-a="close" aria-label="Close">×</button></div><label>Link<div class="cp"><input readonly value="${esc(v)}"><button data-cp="${esc(v)}">Copy</button></div></label><p class="hint">Anyone with this link sees the trip as it is right now and can save their own copy. If you change the trip later, send a new link. The link also works as a backup.</p></div>`;ED=null;$("sheet").hidden=false}
-addEventListener("hashchange",route);addEventListener("pagehide",flush);document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")flush()});
-norm();T=range()[0]+1;drawStrip();sync();route();
+addEventListener("hashchange",route);addEventListener("pagehide",flush);document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")flush();else dayRoll()});
+norm();T=range()[0]+1;drawStrip();sync();dayRoll();route();
 </script></body></html>
