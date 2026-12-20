@@ -77,6 +77,8 @@ const place=key=>typeof key==="string"?PI().all.get(key)||null:null;
 const pc=key=>{const p=place(key);return p?p.code:""},cn=key=>{const p=place(key);return p?p.city:""};
 /* a place for a person to read: the city, and for an airport code the code as well (the old names stay as they were) */
 const nm=key=>{const p=place(key);return p?(/^[A-Z]{3}$/.test(key)?p.city+" ("+p.code+")":p.city):""};
+/* "Missing your airport?": a plain link that a person clicks to open a new GitHub issue. The address is this one constant. Nothing from the app or the trip is ever added to it, because the issue page is public. */
+const MISSING_AIRPORT_URL="https://github.com/kdvrao/meet-in-the-middle/issues/new?title="+encodeURIComponent("Missing airport")+"&body="+encodeURIComponent("Airport code:\nCity:\nCountry:\n\nThis page is public. Please do not add trip details, names or booking codes.");
 /* searchAirports(): the query is folded (capitals, accents, punctuation and extra spaces do not matter). Ranking: exact code, code start, city or airport name start,
    country start or a country word (usa, uk, uae), then the airport's other search words, then the start of any word, then (3 or more letters only) any part
    of a word, then any part ignoring spaces ("la guardia"). A country word like "usa" lists only that country. Inside one rank the main airport of a city comes first. */

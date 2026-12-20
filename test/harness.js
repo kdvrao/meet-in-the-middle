@@ -96,8 +96,8 @@ function load(opts = {}) {
     html: () => [...els.values()].map((e) => e.innerHTML).join("\n"),
     // fire(id, type, target): like the browser would. Calls the on<type> property only for types browsers have as properties,
     // then every listener recorded by addEventListener. focusin/focusout have NO property in browsers, so only listeners run.
-    fire: (id, type, target) => {
-      const el = getEl(id), e = { type, target };
+    fire: (id, type, target, extra) => {
+      const el = getEl(id), e = { type, target, ...extra };
       if (PROPS.has(type) && typeof el["on" + type] === "function") el["on" + type](e);
       for (const fn of el.listeners[type] || []) fn(e);
     },
