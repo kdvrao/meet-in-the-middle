@@ -19,11 +19,11 @@ const str=(v,n)=>typeof v==="string"||typeof v==="number"?String(v).slice(0,n):"
 const lnk=v=>{const s=str(v,Infinity);return s.length<=4000?s:""};
 const own=o=>o&&typeof o==="object"&&!Array.isArray(o)?o:{};
 const hex=(v,d)=>typeof v==="string"&&HEXC.test(v)?v:d;
-const city=v=>typeof v==="string"&&Object.prototype.hasOwnProperty.call(C,v)?v:"";
+const city=placeKey;
 const D=sample().p,DC=["#007afc","#34c759"],DN=["You","Partner"],DE=["🧔","👩"];
 const out={title:str(raw.title,1000)||"Our trip",tc:hex(raw.tc,"#d5dae2"),p:[],ev:[],l:[]};
 const rp=Array.isArray(raw.p)&&raw.p.length===2?raw.p:null;
-out.p=rp?rp.map((p,i)=>{p=own(p);return{n:str(p.n,1000)||DN[i],c:hex(p.c,DC[i]),e:str(p.e,20)||DE[i]}}):D.map(p=>({...p}));
+out.p=rp?rp.map((p,i)=>{p=own(p);return{n:str(p.n,1000)||DN[i],c:hex(p.c,DC[i]),e:str(p.e,20)||DE[i],h:placeKey(p.h)}}):D.map(p=>({...p,h:""}));
 if(Array.isArray(raw.ev))for(const v0 of raw.ev.slice(0,MAXE)){if(!v0||typeof v0!=="object"||Array.isArray(v0))continue;const v=v0,d=dte(v.d);out.ev.push({n:str(v.n,1000),d,e:dte(v.e)||d,m:str(v.m,20)||"📌"})}
 if(Array.isArray(raw.l))for(const l0 of raw.l.slice(0,MAXL)){const l=own(l0),f=city(l.f),t=city(l.t),d=dte(l.d);if(![0,1,2].includes(l.w)||!f||!t||!d)continue;
 const px=typeof l.px==="number"||(typeof l.px==="string"&&l.px.trim()!=="")?Number(l.px):0,u=lnk(l.u);
@@ -53,8 +53,33 @@ return DV={L,legs,sig,r,w,sorted,no,per,full,cut,rg}}
 const ref=()=>derived().r;
 function win(l){const D=derived();return D.w.get(l)||(()=>{const d=abs(l,0)+D.r;return[d/24,(d+hrs(l))/24]})()}
 function legsOf(i){return derived().per[i]||[]}
-function where(i,t){const D=derived(),L=D.per[i];if(!L||!L.length)return null;let city=L[0].f;
+/* whereIn(): where person i is at time t. With a home h set, the person is at home until the first flight takes off (no travel is invented to the departure city). */
+function whereIn(D,i,t,h){const L=D.per[i];if(!L||!L.length)return h?{city:h}:null;let city=L[0].f;
+if(h&&t<D.w.get(L[0])[0])return{city:h};
 for(const l of L){const[d,a]=D.w.get(l);if(t>=a)city=l.t;else if(t>=d)return{leg:l,p:(t-d)/(a-d)};else break}return{city}}
+function where(i,t){return whereIn(derived(),i,t,"")}
+/* home city: optional, a known city name or "" */
+const placeKey=v=>typeof v==="string"&&Object.prototype.hasOwnProperty.call(C,v)?v:"";
+const sameCity=(a,b)=>a!==""&&a===b;
+const homeOf=i=>placeKey(S.p[i]&&S.p[i].h);
+const whereAt=(i,t)=>whereIn(derived(),i,t,homeOf(i));
+const needsHome=i=>!homeOf(i)&&!legsOf(i).length&&legsOf(1-i).length>0;
+/* daysTogether(): the only place that counts days together. A day counts when both people end it in the same city.
+   perDay covers the days a..b (what the strip draws); total counts the trip's own days (the whole flight range, even past the 750-day drawing limit).
+   A trip with no flights has no days together. trip is the open trip S. The result is cached on everything it depends on. */
+let DTC=null;
+function daysTogether(trip,a,b){const D=derived(),h0=homeOf(0),h1=homeOf(1),n=trip.l.length,c=DTC;
+if(c&&c.D===D&&c.h0===h0&&c.h1===h1&&c.n===n&&c.a===a&&c.b===b)return c.r;
+const f=n?D.full:null,lo=f?Math.min(a,f[0]):a,hi=f?Math.max(b,f[1]):b,perDay=[];let total=0;
+/* one pass: for rising t, k = flights that have taken off, q = the first flight not yet landed. The place at the end of a day is the same as whereIn() gives:
+   the first flight in the air (its destination), else the last landed flight's destination, else home or the first departure city. Cost: days + flights. */
+const walk=(i,h)=>{const L=D.per[i]||[],W=L.map(l=>D.w.get(l));let k=0,q=0;
+return t=>{if(!L.length)return h;while(k<W.length&&W[k][0]<=t)k++;while(q<W.length&&W[q][1]<=t)q++;return q<k?L[q].t:k?L[k-1].t:(h||L[0].f)}};
+const e0=walk(0,h0),e1=walk(1,h1);
+for(let d=lo;d<=hi;d++){const inV=d>=a&&d<=b,inF=f&&d>=f[0]&&d<=f[1];if(!inV&&!inF)continue;
+const c0=e0(d+.9999),c1=e1(d+.9999),together=!!n&&sameCity(c0,c1);
+if(together&&inF)total++;if(inV)perDay.push({n:d,together,c0,c1})}
+const r={perDay,total};DTC={D,h0,h1,n,a,b,r};return r}
 /* range(): the days the scrubber, play and the strip cover. Longer than MAXD days is cut to the busiest MAXD-day stretch (stored flights are untouched). */
 /* no flights: today..today+7 joined with the event days when that fits in MAXD, otherwise the days from the first event (at least 8, at most MAXD+1) */
 function noFl(){const n=Math.floor(Date.now()/DAY),E=S.ev.map(v=>[day(v.d),Math.max(day(v.d),day(v.e||v.d))]).filter(x=>isFinite(x[0])&&isFinite(x[1]));

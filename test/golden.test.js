@@ -1,7 +1,7 @@
 // Golden snapshots: the app's numbers and text, captured from the code BEFORE it was split into js/ files.
 // They prove the split changed nothing. The data, time and flight snapshot (golden.json) stays for good and
-// must never be regenerated to make a test pass. The rendered HTML snapshot (golden-html.json) only proves the split;
-// remove it (this test and the file) when a later task changes the HTML on purpose.
+// must never be regenerated to make a test pass. (The rendered HTML snapshot only proved the split and was removed in T2,
+// which changes the HTML on purpose.) clean() output now also holds p[i].h; the probe below checks it is "" and compares the rest as before.
 // To capture again from known-good code only: GOLDEN_WRITE=1 node --test test/golden.test.js
 const test = require("node:test");
 const assert = require("node:assert");
@@ -32,7 +32,11 @@ const DATE_TEXTS = ["2027-02-05 and 2027-13-40", "Feb 5, 2027", "5 Feb 2027", "J
 const lit = (o) => "JSON.parse(" + JSON.stringify(JSON.stringify(o)) + ")"; // a trip as code for the app's scope
 // Everything below runs in the app's own scope. `tripJson` is plain JSON text for a trip (or "sample()").
 const probe = (app, tripExpr) => app.run(`(()=>{
-  const c=clean(${tripExpr}); const cleaned=JSON.parse(JSON.stringify(c)); S=c; norm();
+  const c=clean(${tripExpr});
+  /* release 2 added p[i].h (home city, "" when unset). Prove it is empty, then take it off so every other value, including the share link, is compared exactly as before. */
+  if(c.p.some(p=>p.h!==""))throw new Error("an old trip must open with an empty home");
+  c.p.forEach(p=>{delete p.h});
+  const cleaned=JSON.parse(JSON.stringify(c)); S=c; norm();
   const [a,b]=range(), at=i=>a+(b-a)*i/19+.37, ix=w=>w&&w.leg?{leg:S.l.indexOf(w.leg),p:w.p}:w;
   const ts=[...Array(20).keys()].map(at);
   return {cleaned, norm:JSON.parse(JSON.stringify(S)), range:[a,b], ref:ref(), noFl:noFl(), span:span(),
@@ -56,16 +60,6 @@ function snapshot() {
   return snap;
 }
 
-function htmlSnapshot() {
-  const app = load({ now: NOW });
-  const out = {};
-  for (const [name, expr] of [["old", lit(OLD)], ["sample", "sample()"], ["noFlights", lit(NO_FLIGHTS)]]) {
-    app.exec(`S=clean(${expr});norm();T=range()[0]+1.5;drawStrip();sync(true)`);
-    out[name] = { strip: app.el("strip"), scroll: app.el("scroll") };
-  }
-  return out;
-}
-
 function check(file, actual) {
   const p = path.join(FIX, file);
   const json = JSON.parse(JSON.stringify(actual)); // what a file would hold (NaN and undefined become null)
@@ -84,10 +78,6 @@ test("golden: the snapshot covers the date parsing and a trip with no flights", 
   assert.deepStrictEqual(g.trips.noFlights.flights, []);
   assert.ok(g.trips.noFlights.range[1] > g.trips.noFlights.range[0]);
   assert.strictEqual(g.trips.old.flights.length, 8);
-});
-
-test("golden html: side panel and strip render the same as the old code (only proves the split)", () => {
-  check("golden-html.json", htmlSnapshot());
 });
 
 test("a js file that fails to load shows a short message and never writes to storage", { skip: SPLIT }, () => {

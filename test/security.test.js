@@ -147,10 +147,11 @@ test("exactly two people, and size caps", () => {
 test("a normal trip (sample) survives encode, decode and clean unchanged", () => {
   const app = load();
   // norm() adds the default together-colour to a bare sample(); nothing else may change
-  const expected = { ...app.run("sample()"), tc: "#d5dae2" };
+  // T2: clean() now also gives every person an empty home city (h:""); everything else is the same
+  const s = app.run("sample()"), expected = { ...s, tc: "#d5dae2", p: s.p.map((p) => ({ ...p, h: "" })) };
   assert.deepEqual(app.run("clean(dec(enc()))"), expected);
   assert.deepEqual(app.run("clean(sample())"), expected);
-  assert.deepEqual(app.run("clean(dec(enc()))"), app.run("S"));
+  assert.deepEqual(app.run("clean(dec(enc()))"), { ...app.run("S"), p: expected.p });
 });
 
 test("an old trip with missing optional fields still opens", () => {
