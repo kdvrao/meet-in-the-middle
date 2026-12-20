@@ -393,6 +393,8 @@ function mergeRestore(text,incoming,now){const st=readStored(text);if(!st.ok)ret
 const list=st.items.slice(),used=new Set(list.filter(plainObj).map(t=>String(t.id)));let id=now,added=0;
 for(const t of planRestore(incoming,st.items)){if(t.dup)continue;while(used.has(String(id)))id++;used.add(String(id));list.push({id,title:t.title,data:t.data,updated:t.updated||now});added++}
 return added?{ok:true,added,text:JSON.stringify(list)}:{ok:true,added:0}}/* Map: the pure maths of the world map. The page only draws. Longitudes are wrapped around a centre so a trip over the date line is drawn the short way. */
+/* Phone readability: the map is always drawn vbWidth (900) units wide, so on a 375px phone one unit is 0.42px. This is the font size, in units, that shows at least minPx on screen. It is never below minPx units (a wide screen keeps the old size) and a width that is 0, negative or not a number gives minPx too. */
+const labelUnits=(vbWidth,clientWidth,minPx=11)=>{const v=+vbWidth,c=+clientWidth;if(!(v>0&&c>0)||!isFinite(v)||!isFinite(c))return minPx;const u=minPx*v/c;return isFinite(u)?Math.max(minPx,u):minPx};
 const mercY=la=>Math.log(Math.tan(Math.PI/4+Math.max(-85,Math.min(85,la))*Math.PI/360));
 /* offset in degrees of lon from lon0, in [-180,180) */
 function wrapLon(lon,lon0){const d=lon-lon0;if(!Number.isFinite(d))return 0;if(d>=-180&&d<180)return d;return((d+180)%360+360)%360-180}
