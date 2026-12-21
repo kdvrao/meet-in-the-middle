@@ -298,7 +298,7 @@ test("no network use: connect-src 'none', no network APIs, and the only outside 
   assert.match(HTML, /base-uri 'none'/);
   assert.ok(!/frame-src|object-src \*|connect-src [^;']/.test(HTML));
   const files = ["index.html", "js/core.js", "js/data.js", "js/airports.js", "js/land.js"];
-  const allowed = [/^https?:\/\/www\.w3\.org\/2000\/svg$/, /^https:\/\/fonts\.googleapis\.com(\/css2\?family=DM\+Sans:wght@400;500;700&display=swap)?$/, /^https:\/\/fonts\.gstatic\.com$/, /^https:\/\/github\.com\/kdvrao\/meet-in-the-middle\/issues\/new\?title=$/, /^http:\/\/www\.w3\.org\/2000\/svg$/];
+  const allowed = [/^https?:\/\/www\.w3\.org\/2000\/svg$/, /^https:\/\/fonts\.googleapis\.com(\/css2\?family=DM\+Sans:wght@400;500;700&display=swap)?$/, /^https:\/\/fonts\.gstatic\.com$/, /^https:\/\/github\.com\/kdvrao\/meet-in-the-middle\/issues\/new\?title=$/, /^http:\/\/www\.w3\.org\/2000\/svg$/, /^https:\/\/kdvrao\.github\.io\/meet-in-the-middle\/(og\.png)?$/];
   for (const f of files) {
     const t = fs.readFileSync(path.join(ROOT, f), "utf8");
     assert.ok(!/\bfetch\s*\(|XMLHttpRequest|WebSocket|sendBeacon|EventSource|importScripts|serviceWorker|\bimport\s*\(/.test(t), f + " uses a network API");
