@@ -236,7 +236,8 @@ test("share links carry the home; old links still open; the old page opens a new
   assert.strictEqual(oldLink.run("S.l.length"), 8);
   // the page as it is on main (before this feature) must open a link that has a home in it
   let oldPage;
-  try { oldPage = execFileSync("git", ["show", "main:index.html"], { cwd: path.join(__dirname, ".."), encoding: "utf8", maxBuffer: 1 << 26, stdio: ["ignore", "pipe", "ignore"] }); } catch { return; }
+  // release 1 as published (single file). It was "main", which stopped being release 1 when release 2 went live.
+  try { oldPage = execFileSync("git", ["show", "9a20051:index.html"], { cwd: path.join(__dirname, ".."), encoding: "utf8", maxBuffer: 1 << 26, stdio: ["ignore", "pipe", "ignore"] }); } catch { return; }
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "mitm-oldpage-"));
   try {
     fs.writeFileSync(path.join(dir, "old.html"), oldPage);

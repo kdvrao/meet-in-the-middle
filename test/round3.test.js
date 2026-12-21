@@ -4,7 +4,8 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { load } = require("./harness");
 
-const today = () => Math.floor(Date.now() / 864e5);
+// "today" as the app sees it: the local calendar date (the app uses the viewer's own date). UTC failed here every evening in the Americas.
+const today = () => { const d = new Date(); return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); };
 const blankTrip = (opts) => {
   const app = load(opts);
   app.exec(`S=clean(blank());norm();RO=false;CUR=null;enterTrip("");`);
