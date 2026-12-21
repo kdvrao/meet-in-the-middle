@@ -76,6 +76,11 @@ function withExpectedDifferences(g) {
   const o = e.trips.old;
   o.ref += 1;
   for (const f of o.flights) { f.abs0 -= 1; f.abs1 -= 1; }
+  // 3. Design option C: the example trip's two people are coral and sky blue instead of blue and green.
+  const col = (t) => t.replace(/#007afc/g, "#ff7a66").replace(/#228a56/g, "#4db4f5");
+  const sm = JSON.parse(col(JSON.stringify(e.trips.sample)));
+  sm.enc = Buffer.from(col(Buffer.from(sm.enc, "base64url").toString()), "utf8").toString("base64url");
+  e.trips.sample = sm;
   return e;
 }
 function check(file, actual) {

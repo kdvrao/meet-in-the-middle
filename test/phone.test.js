@@ -305,14 +305,14 @@ test("small grey text is at least 4.5 to 1 on every panel colour it sits on", ()
   // blue text (links, Add event, today) is lighter than the button blue; the button blue stays
   const link = root("link");
   for (const b of bgs) assert.ok(ratio(link, b) >= 4.5, `link on ${b}: ${ratio(link, b).toFixed(2)}`);
-  assert.equal(root("blue"), "#007afc", "the button blue is the same");
+  assert.equal(root("blue"), "#ff8068", "the button colour is coral");
   // the small Today tag is white on the deeper blue
   const tdl = ON("").find((r) => r.sel === ".tdl");
   assert.match(tdl.body, /background:\s*var\(--deep\)/);
   assert.ok(ratio("#ffffff", root("deep")) >= 4.5);
   // the strip day under a selected flight: grey text on the blue wash
   const bl = (c, a, b) => c.map((v, i) => v * (1 - a) + b[i] * a);
-  const wash = bl([0x15, 0x17, 0x1b], 0.22, [0, 0x7a, 0xfc]).map(Math.round);
+  const wash = bl([0x15, 0x1a, 0x2e], 0.18, [0x4d, 0xb4, 0xf5]).map(Math.round);
   const hex = "#" + wash.map((v) => v.toString(16).padStart(2, "0")).join("");
   assert.ok(ratio(root("ash"), hex) >= 4.5, "ash on the selected-day wash: " + ratio(root("ash"), hex).toFixed(2));
   assert.equal(find("", "a", "color")[0], "var(--link)");

@@ -8,7 +8,7 @@ const fdf=dfm({weekday:"short",month:"short",day:"numeric",timeZone:"UTC"}),fd=s
 const dur=h=>Math.floor(h)+"h "+String(Math.round((h%1)*60)).padStart(2,"0")+"m";
 const nf=new Intl.NumberFormat("en",{minimumFractionDigits:2,maximumFractionDigits:2}),money=n=>"$"+nf.format(Number(n||0));
 let S=sample();
-function norm(){S.ev=S.ev||[];S.l=S.l||[];S.title=S.title||"Our trip";S.tc=S.tc||"#d5dae2";if(!S.p||S.p.length!==2)S.p=sample().p;S.p.forEach((p,i)=>{p.c=p.c||["#007afc","#34c759"][i];p.e=p.e||["🧔","👩"][i];p.n=p.n||["You","Partner"][i]});S.ev.forEach(v=>{v.m=v.m||"📌"})}
+function norm(){S.ev=S.ev||[];S.l=S.l||[];S.title=S.title||"Our trip";S.tc=S.tc||"#d5dae2";if(!S.p||S.p.length!==2)S.p=sample().p;S.p.forEach((p,i)=>{p.c=p.c||["#ff7a66","#4db4f5"][i];p.e=p.e||["🧔","👩"][i];p.n=p.n||["You","Partner"][i]});S.ev.forEach(v=>{v.m=v.m||"📌"})}
 /* clean(): the only way untrusted trip data (share links, saved trips) gets into S. Builds a fresh object from known fields only. */
 const HEXC=/^#[0-9a-fA-F]{6}$/,TM24=/^([01]\d|2[0-3]):[0-5]\d$/,LINKOK=/^https?:\/\/[^\s<>"`\\]+$/i,MAXL=500,MAXE=500,MAXD=750;
 const dte=v=>{if(typeof v!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(v))return"";const y=+v.slice(0,4);if(y<1900||y>2200)return"";const t=Date.parse(v+"T00:00:00Z");return isFinite(t)&&new Date(t).toISOString().slice(0,10)===v?v:""};

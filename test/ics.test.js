@@ -262,5 +262,5 @@ test("a download that fails says so and changes nothing", () => {
 
 test("the page makes no network calls and the CSP is unchanged", () => {
   assert.ok(!/fetch\(|XMLHttpRequest|sendBeacon|WebSocket/.test(require("node:fs").readFileSync(require("node:path").join(__dirname, "..", "js", "core.js"), "utf8")));
-  assert.ok(HTML.includes(`content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'none'; base-uri 'none'"`));
+  assert.ok(HTML.includes(`content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data:; connect-src 'none'; base-uri 'none'"`));
 });
