@@ -168,8 +168,10 @@ body:not(.trip) :is(.side,.dock,.mc,.pill,.chip,.fcall,#showside){display:none!i
 input:not([type=range]):not([type=checkbox]),select,textarea{min-height:44px}
 .sheet{padding:calc(72px + env(safe-area-inset-top,0px)) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
 .toast{top:auto;bottom:calc(var(--db,185px) + 16px + env(safe-area-inset-bottom,0px));width:max-content;max-width:calc(100% - 16px);border-radius:16px;text-align:center}
-body:has(.side.open) .toast{top:calc(72px + env(safe-area-inset-top,0px));bottom:auto;max-width:calc(100% - 120px)}
+body.ro .toast,body:has(.side.open) .toast{top:calc(72px + env(safe-area-inset-top,0px));bottom:auto;max-width:calc(100% - 120px)}
 body:has(.sheet:not([hidden])) .toast{top:calc(8px + env(safe-area-inset-top,0px));bottom:auto;max-width:calc(100% - 16px)}/* the toast sits above the dock; with the panel open it moves up above the panel; with a sheet open it uses the strip the sheet leaves free at the top */
+body.ro #shb:not([hidden]){display:block}body:has(.side.open) #shb{display:none}/* the banner shows on a phone only, above the dock; the open panel has the same words in its own bar */
+#shb{left:max(8px,env(safe-area-inset-left,0px));right:max(8px,env(safe-area-inset-right,0px));bottom:calc(var(--dh,185px) + 16px + max(8px,env(safe-area-inset-bottom,0px)))}#shb button{min-height:44px}
 select{font-size:16px!important}textarea{font-size:16px!important}input:not([type=checkbox]):not([type=range]):not(.ttl){font-size:16px!important}/* under 16px an iPhone zooms in when you tap the box */
 }
 @media(max-width:520px){
@@ -177,11 +179,18 @@ select{font-size:16px!important}textarea{font-size:16px!important}input:not([typ
 .ev{grid-template-columns:44px minmax(0,1fr) minmax(0,1fr) 44px!important}.ev .em{grid-column:1;grid-row:1;align-self:end}.ev .evn{grid-column:2/4;grid-row:1}.ev .x{grid-column:4;grid-row:1;align-self:end}
 .ev input[type=date]{grid-row:2;padding:7px 6px}.ev input[data-f=d]{grid-column:1/3}.ev input[data-f=e]{grid-column:3/5}/* the two dates share their own row, so a date is never cut ("2027-02") */
 }
+/* shared-link banner: on a phone it is #shb above the dock; on a wide screen the panel's bar (.shw) holds the same words and buttons */
+.shb{display:none;position:fixed;z-index:5;padding:10px 12px;border-radius:20px;min-width:0}
+.shn{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;overflow-wrap:anywhere;word-break:break-word;font-size:15px;line-height:1.25;color:#fff}
+.shs{display:block;font-size:12px;color:var(--ash);margin:2px 0 8px}
+.sha{display:flex;flex-wrap:wrap;gap:8px}.sha button{flex:1 1 120px;padding:6px 12px;font-size:13px}
+.bar2 .shw{flex:1;min-width:0}.bar2 .shw .shs{font-size:12px}
 </style></head><body><div class="map" id="map"></div>
 <div class="pill panel" id="stat"></div>
 <div class="chip panel" id="chip" hidden></div>
 <div class="mc" id="mc"><button class="panel" id="zi" aria-label="Zoom in">+</button><button class="panel" id="zo" aria-label="Zoom out">&minus;</button><button class="panel" id="zf" aria-label="Fit trip">Fit</button></div>
 <button class="panel" id="showside">Flights</button>
+<div class="shb panel" id="shb" hidden></div>
 <aside class="side panel" id="side"><div class="bar2" id="bar2"></div><div class="scroll" id="scroll"></div><div class="foot"><button class="p" id="addfl">Add flight</button><button id="share">Share</button></div></aside>
 <section class="dock panel" id="dock"><div class="dr"><button class="p play" id="play" aria-label="Play trip"></button><div class="sl" id="sl"><input type="range" id="scrub" aria-label="Trip date and time"><div class="thumb" id="thumb"></div></div><span class="now" id="now"></span></div><div class="strip" id="strip"></div></section>
 <div class="sheet" id="sheet" hidden></div>
@@ -452,7 +461,7 @@ let OPENER=null;
 /* inert: what is behind an open sheet or the home screen, and the closed Flights panel on a phone, cannot be reached by Tab. It is worked out from the page's own
    state every time (sheet hidden, home screen hidden, panel open, phone width), so it is called after each of those changes and can never be left on. The toast, the emoji picker and the other-tab message are never inert. */
 function syncInert(){const sh=!$("sheet").hidden,ho=!$("screen").hidden,sd=$("side"),ph=matchMedia("(max-width:820px)").matches&&!sd.classList.contains("open");
-for(const id of["map","stat","chip","mc","showside","fcall","dock"])$(id).inert=sh||ho;
+for(const id of["map","stat","chip","mc","showside","fcall","dock","shb"])$(id).inert=sh||ho;
 sd.inert=sh||ho||ph;$("screen").inert=sh;
 if(sd.inert&&!sh&&!ho&&document.activeElement&&sd.contains(document.activeElement))$("showside").focus()}/* the panel closed with focus inside it: focus goes to the button that opens it */
 function closeSheet(nofocus){$("sheet").hidden=true;syncInert();ED=null;SHARING=false;BKUP=false;RSP=null;const m=$("shman");if(m)m.value="";const o=OPENER;OPENER=null;if(nofocus===true)return;setTimeout(()=>{const b=o&&o.isConnected?o:$("addfl");if(b&&b.focus)b.focus()},0)}/* focus goes back to what opened the sheet, or to Add flight */
@@ -614,11 +623,11 @@ addEventListener("storage",e=>{if(e.key!==null&&e.key!==LS)return;if(RO||CUR==nu
 if(SAVEFAIL&&FAILID===CUR){conflict();return}/* the last save failed, so the edit on screen is not in storage: ask, never replace it quietly */
 if(svT!==null){flush();return}const a=document.activeElement;if(!$("sheet").hidden||!$("emo").hidden||(a&&(/^(TEXTAREA|SELECT)$/.test(a.tagName)||(a.tagName==="INPUT"&&!/^(range|checkbox|radio|button)$/.test(a.type)))))return;reloadTrip(t)});
 addEventListener("beforeunload",e=>{flush();if(CONF){e.preventDefault();e.returnValue=""}});/* edits that could not be saved are lost when the tab closes: the browser asks first */
-function enterTrip(bar){document.body.className="trip"+(RO?" ro":"");$("screen").hidden=true;syncInert();$("bar2").innerHTML=bar;SEL=null;fitKey="";drawMap.hk=null;thumb.s=null;sync.k=null;closeSheet();playing=false;$("play").innerHTML=PL;
+function enterTrip(bar){document.body.className="trip"+(RO?" ro":"");$("shb").hidden=!RO;if(!RO)$("shb").innerHTML="";$("screen").hidden=true;syncInert();$("bar2").innerHTML=bar;SEL=null;fitKey="";drawMap.hk=null;thumb.s=null;sync.k=null;closeSheet();playing=false;$("play").innerHTML=PL;
 TD=localDay(new Date());T=initialT(TD);drawStrip();sync(true);/* reset now: a browser may not run animation frames (hidden tab), so the new trip must not wait for one */
 requestAnimationFrame(()=>{sizeMap(true);sync(true)})}
 const LEAVE="Your changes in this tab were not saved, because the trip was changed in another tab. Leave and lose them?";
-function showHome(){if(CONF){if(!confirm(LEAVE))return;clearConflict()}else{flush();if(CONF)return;clearConflict()}/* flush can be what finds the conflict: then stay on the trip with the message; a second press asks */document.body.className="home";const hmsg=HOMEMSG;HOMEMSG="";let dmg=false;try{dmg=!readStored(localStorage.getItem(LS)).ok}catch(e){dmg=true}const sc=$("screen");sc.hidden=false;syncInert();const list=loadAll().filter(t=>t&&typeof t==="object").map(t=>({id:+t.id||0,title:t.title,updated:+t.updated||0})).sort((a,b)=>b.updated-a.updated);const fold=!list.length&&!dmg;
+function showHome(){$("shb").hidden=true;$("shb").innerHTML="";if(CONF){if(!confirm(LEAVE))return;clearConflict()}else{flush();if(CONF)return;clearConflict()}/* flush can be what finds the conflict: then stay on the trip with the message; a second press asks */document.body.className="home";const hmsg=HOMEMSG;HOMEMSG="";let dmg=false;try{dmg=!readStored(localStorage.getItem(LS)).ok}catch(e){dmg=true}const sc=$("screen");sc.hidden=false;syncInert();const list=loadAll().filter(t=>t&&typeof t==="object").map(t=>({id:+t.id||0,title:t.title,updated:+t.updated||0})).sort((a,b)=>b.updated-a.updated);const fold=!list.length&&!dmg;
 sc.innerHTML=`<div class="hcard panel"><div class="hh2"><div><div class="brand">Meet in the Middle</div><h1 class="hl">See both of your trips on one map</h1><p class="sub2">For couples, friends and family in different cities. Add each other's flights, count the days until you're together, and share it with one link.</p><p class="sub2 free">Free. No account. Your trips stay on this device.</p></div></div>${hmsg?`<div class="note" role="alert">${esc(hmsg)}</div>`:""}${SAVEFAIL?`<div class="note" role="alert">Your last change could not be saved. It is not in your saved trips.</div>`:""}<h3>Your trips</h3><div class="tl">${list.map(t=>`<div class="tc" data-id="${t.id}"><button class="to"><b>${esc(t.title)}</b><span>Updated ${new Date(t.updated).toLocaleDateString("en",{month:"short",day:"numeric"})}</span></button><button class="x" data-del="${t.id}" aria-label="Delete trip">×</button></div>`).join("")||(dmg?'<div class="empty"><b>Your saved trips could not be read</b><p>Nothing has been changed or deleted. If you start a trip or restore a backup, the app tries to keep a copy of the unreadable data first. To be safe, download it now.</p><button id="ud">Download the unreadable data</button></div>':'<div class="empty"><b>No trips yet.</b> Start one, or look at the example first.</div>')}</div><div class="act2"><button class="p" id="nt">New trip</button><button id="ex">See an example</button></div>${fold?'<button id="bkt" class="lk" aria-expanded="false" aria-controls="bkbox">Back up or restore</button>':""}<div id="bkbox"${fold?" hidden":""}><div class="bkp"><button id="bk">Back up trips</button><button id="rs">Restore from a file</button></div><p class="hint bkh">A backup file holds everything, including fares, booking codes and notes, so keep it private. Restoring adds trips and never replaces or deletes any.</p><div class="hint" id="bkmsg" role="status"></div></div><input type="file" id="rsf" accept=".json,application/json" aria-label="Backup file" hidden></div>`;
 const mk=d=>{const r=addToStore(newTrip(d));if(!r.ok){HOMEMSG=r.message;showHome();return}openTrip(r.id)};
 if($("ud"))$("ud").onclick=doUnreadable;$("nt").onclick=()=>mk(blank());$("ex").onclick=()=>mk(sample());if($("bkt"))$("bkt").onclick=()=>{const b=$("bkbox"),o=b.hidden;b.hidden=!o;$("bkt").setAttribute("aria-expanded",String(o))};$("bk").onclick=doBackup;$("rs").onclick=()=>{OPENER=$("rs");$("rsf").click()};$("rsf").onchange=onRestoreFile;
@@ -627,8 +636,12 @@ function openTrip(id){flush();if(CONF)return;/* an edit that could not be saved 
 enterTrip('<button id="back">← Trips</button><span class="sp"></span><span id="sv">Saved on this device</span>');$("back").onclick=showHome}
 function openShared(h){const r=openHash("#t="+h);if(!r.ok)throw new Error(r.message);showShared(r.trip,r.hidden)}
 function showShared(trip,hidden){if(CONF){if(!confirm(LEAVE))return false;clearConflict()}else{flush();if(CONF)return false;clearConflict()}/* false: stayed on the open trip */S=trip;norm();RO=true;FH=!!hidden;CUR=null;
-enterTrip('<span>Shared trip, view only</span><span class="sp"></span><button class="p" id="cpy">Save a copy</button>');
-$("cpy").onclick=()=>{const r=addToStore(newTrip(clean(S)));if(!r.ok){toast(r.message);return}history.replaceState(null,"",location.pathname);openTrip(r.id)}}
+const who=`<b class="shn">${esc(S.title)}</b><span class="shs">Shared with you. View only.</span>`,acts=a=>`<div class="sha"><button class="p" id="cpy${a}">Save a copy</button><button id="own${a}">Plan your own trip</button></div>`;
+enterTrip(`<div class="shw">${who}${acts("")}</div>`);$("shb").innerHTML=who+acts("2");
+const cp=()=>{const r=addToStore(newTrip(clean(S)));if(!r.ok){toast(r.message);return}history.replaceState(null,"",location.pathname);openTrip(r.id)},own=()=>{showHome();try{history.replaceState(null,"",location.pathname)}catch(e){}};/* Plan your own trip: home, address reset, the shared trip is not saved */
+for(const a of["","2"]){$("cpy"+a).onclick=cp;$("own"+a).onclick=own}
+placeShb()}
+function placeShb(){const b=$("shb"),f=()=>b.style.setProperty("--dh",$("dock").offsetHeight+"px");f();if(!placeShb.o){placeShb.o=1;addEventListener("resize",f);if(typeof ResizeObserver==="function")new ResizeObserver(f).observe($("dock"))}}/* the banner sits above the dock, whatever height the dock has */
 function route(){const h=location.hash;if(h.startsWith("#t=")){const r=openHash(h);if(r.ok){try{if(showShared(r.trip,r.hidden)===false){try{history.replaceState(null,"",location.pathname)}catch(e){}}/* stayed on the trip: the address must not keep a link the screen is not showing */return}catch(e){}}try{history.replaceState(null,"",location.pathname)}catch(e){}HOMEMSG=BADLINK;closeSheet(true)}showHome()}
 /* ---- backup and restore (home screen). The logic is in core.js; this is the page part. Nothing here writes storage except restoreAdd, in one setItem. ---- */
 const bkmsg=t=>{const e=$("bkmsg");if(e)e.textContent=t};

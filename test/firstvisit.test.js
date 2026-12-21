@@ -62,3 +62,56 @@ test("link preview tags are in the head, og.png is 1200x630 and small, and robot
   assert.equal(png.readUInt32BE(20), 630);
   assert.ok(png.length < 300 * 1024);
 });
+
+// R3-T2: a banner on a shared link, so a phone sees the title, "view only" and what to do without opening the panel.
+const shared = (title) => { const app = load(); app.exec(`showShared(clean(${JSON.stringify({ ...t1, title })}),false)`); return app; };
+
+test("a shared trip shows a banner with the escaped title, the words, and both actions; the panel bar has them too", () => {
+  const app = shared("<b>Sam & Alex</b>");
+  assert.equal(app.run(`$("shb").hidden`), false);
+  assert.match(app.body.className, /\bro\b/);
+  for (const h of [app.el("shb"), app.el("bar2")]) {
+    assert.ok(h.includes("&lt;b&gt;Sam &amp; Alex&lt;/b&gt;"), h);
+    assert.ok(h.includes("Shared with you. View only."));
+    assert.ok(/Save a copy/.test(h) && h.includes("Plan your own trip"));
+    assert.ok(!/role="alert"/.test(h));
+  }
+  assert.ok(!app.el("shb").includes("<b>Sam"));
+});
+
+test("the banner's Save a copy saves once and opens the copy; Plan your own trip goes home, resets the address and saves nothing", () => {
+  const a = shared("Made-up trip");
+  a.fire("cpy2", "click", {});
+  assert.equal(a.writes.length > 0, true);
+  assert.equal(a.run(`$("shb").hidden`), true);
+  assert.doesNotMatch(a.body.className, /\bro\b/);
+  for (const id of ["own2", "own"]) {
+    const b = shared("Made-up trip");
+    b.fire(id, "click", {});
+    assert.equal(b.writes.length, 0);
+    assert.equal(b.body.className, "home");
+    assert.equal(b.run(`$("shb").hidden`), true);
+    assert.ok(b.replaced.includes("/meet-in-the-middle/"));
+    assert.ok(b.html().includes("New trip"));
+  }
+});
+
+test("the banner is gone for a saved trip and after a shared link is replaced by a saved trip", () => {
+  const app = load({ storage: { [LS]: one } });
+  app.exec(`openTrip(1)`);
+  assert.equal(app.run(`$("shb").hidden`), true);
+  assert.doesNotMatch(app.body.className, /\bro\b/);
+  app.exec(`showShared(sample(),false)`);
+  assert.equal(app.run(`$("shb").hidden`), false);
+  app.exec(`openTrip(1)`);
+  assert.equal(app.run(`$("shb").hidden`), true);
+});
+
+test("the banner CSS: phone only, 2-line title that cannot widen the page, 44px buttons, hidden with the panel open, not inert", () => {
+  assert.match(page, /<div class="shb panel" id="shb" hidden><\/div>/);
+  assert.match(page, /\.shn\{[^}]*-webkit-line-clamp:2[^}]*overflow-wrap:anywhere/);
+  assert.match(page, /body\.ro #shb:not\(\[hidden\]\)\{display:/);
+  assert.match(page, /body:has\(\.side\.open\) #shb\{display:none/);
+  assert.match(page, /#shb button\{[^}]*min-height:44px/);
+  assert.match(page, /for\(const id of\["map","stat","chip","mc","showside","fcall","dock","shb"\]\)/);
+});
