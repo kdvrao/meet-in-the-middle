@@ -103,7 +103,11 @@ details{margin-top:14px}summary{cursor:pointer;font-weight:500;color:var(--fog)}
 @media(prefers-reduced-transparency:reduce){.panel{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--panel)}}
 @media(prefers-contrast:more){.panel,.row,.card{outline:1px solid var(--silver)}}
 
-body:not(.trip) :is(.side,.dock,.mc,.pill,.chip,.fcall,#showside){display:none!important}
+body:not(.trip) :is(.side,.dock,.mc,.pill,.chip,.fcall,#showside,#first){display:none!important}
+/* the empty trip: one big button centred on the map area (right of the side panel on desktop), clear of the pill, dock and map buttons */
+#first{position:fixed;z-index:5;left:calc(404px + (100vw - 420px)/2);top:50%;transform:translate(-50%,-50%);min-height:56px;padding:14px 28px;font-size:18px;white-space:nowrap;max-width:calc(100vw - 32px)}
+#first[hidden],.ro #first,body:not(.trip) #first{display:none}
+@media(max-width:820px){#first{left:50%}}
 .screen{position:fixed;inset:0;z-index:15;display:grid;grid-template-columns:minmax(0,1fr);place-items:center;padding:16px;background:rgba(14,16,18,.55);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);overflow:auto}.screen[hidden]{display:none}
 .acard,.hcard{width:min(420px,100%);padding:28px;background:rgba(21,23,27,.9)}.hcard{width:min(560px,100%)}
 .brand{font-size:22px;font-weight:700;letter-spacing:-.02em;color:#fff}
@@ -115,6 +119,7 @@ body:not(.trip) :is(.side,.dock,.mc,.pill,.chip,.fcall,#showside){display:none!i
 .hh2{display:flex;justify-content:space-between;align-items:flex-start}.sub2{color:var(--ash);font-size:13px}
 .tl{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}.tc{display:flex;justify-content:space-between;align-items:center;background:var(--raised);border-radius:16px;padding:14px 16px;cursor:pointer}.tc:hover{background:var(--over)}.tc .to{flex:1;min-width:0;display:block;text-align:left;font-weight:400;color:inherit;border:0;border-radius:0;padding:0;transition:none}.tc .to:active{transform:none}.tc .x{flex:none}.tc b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;color:#fff}.tc span{font-size:12px;color:var(--ash)}
 .act2{display:flex;gap:8px;margin-top:16px}.act2 .p{flex:1}
+.tip{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:6px 0}.tip .tx{min-width:44px;min-height:44px;flex:none;border:0;background:none;font-size:22px;line-height:1;color:var(--ash);cursor:pointer}
 .bar2{display:flex;align-items:center;gap:8px;padding:14px 16px 0}.sp{flex:1}.bar2 button,.bar2 .lnk{padding:6px 12px;font-size:13px}.bar2 span{font-size:12px;color:var(--ash)}.bar2 .p{background:var(--blue)}
 .pp{display:grid;grid-template-columns:1fr 1fr;gap:8px}.pn{padding:4px 10px 4px 5px;gap:6px}.pn input{flex:1}.pn.tog{grid-column:1/-1;font-size:12px;padding:6px 10px;flex:none}
 .hm{margin:8px 0 0}label.hr{display:flex;flex-direction:row;align-items:center;gap:8px;margin:0 0 6px;padding:0 4px;font-size:12px;font-weight:400;letter-spacing:0;text-transform:none}.hr{display:flex;align-items:center;gap:8px;margin:0 0 6px;padding:0 4px}.hn{flex:1;min-width:0;overflow-wrap:anywhere;color:var(--ash);font-size:12px;font-weight:400;letter-spacing:0;text-transform:none;text-align:left}.hv{color:#fff}.hs{flex:none;width:auto;max-width:55%;font-size:13px;padding:6px 8px}.hm .hint{margin:0 4px 8px}
@@ -154,7 +159,7 @@ body:not(.trip) :is(.side,.dock,.mc,.pill,.chip,.fcall,#showside){display:none!i
 .pill{left:calc(92px + env(safe-area-inset-left,0px));right:calc(60px + env(safe-area-inset-right,0px));top:max(8px,env(safe-area-inset-top,0px));transform:none;max-width:none;padding:8px 14px;border-radius:20px}
 .x{min-width:44px;min-height:44px;display:inline-grid;place-items:center;padding:0}.tc .x{min-width:44px;min-height:44px;margin:-8px -8px -8px 0}.chip{padding-right:52px}.chip .x,.fcall .x{right:0;top:0}.c1{padding-right:40px}
 .rt button{width:44px;height:44px}.bar2 button,.bar2 .lnk{min-height:44px;display:inline-flex;align-items:center}
-.seg button,.act button,.act2 button{min-height:44px}.lk{min-height:44px}summary{min-height:44px;padding:11px 0}
+.seg button,.act button,.act2 button{min-height:44px;white-space:nowrap}.lk{min-height:44px}summary{min-height:44px;padding:11px 0}
 .em{height:44px}.emo button{min-height:44px}.emo .swb{width:40px;height:40px;min-height:40px;position:relative}.emo .swb::after{content:"";position:absolute;inset:-4px}
 #showside{min-height:44px;min-width:76px}.rd button{min-height:44px}.rd a{display:inline-flex;align-items:center;min-height:44px}
 .pe,.sw{position:relative}.pe::after{content:"";position:absolute;inset:-8px}.sw::after{content:"";position:absolute;inset:-14px}/* the dot has a 2px border, and inset counts from inside it */
@@ -187,6 +192,7 @@ select{font-size:16px!important}textarea{font-size:16px!important}input:not([typ
 .bar2 .shw{flex:1;min-width:0}.bar2 .shw .shs{font-size:12px}
 </style></head><body><div class="map" id="map"></div>
 <div class="pill panel" id="stat"></div>
+<button class="p" id="first" hidden>Add your first flight</button>
 <div class="chip panel" id="chip" hidden></div>
 <div class="mc" id="mc"><button class="panel" id="zi" aria-label="Zoom in">+</button><button class="panel" id="zo" aria-label="Zoom out">&minus;</button><button class="panel" id="zf" aria-label="Fit trip">Fit</button></div>
 <button class="panel" id="showside">Flights</button>
@@ -404,9 +410,14 @@ return`<div class="kw">${ft.map(t=>`<p class="ft"><b>${fmtMoney(t.total,t.cu)}</
 function paySumHtml(){const g=paySummary(S.l);if(!g.length)return"";
 return`<div class="pds"><h3>Who paid</h3>${g.map(e=>{const f=c=>fmtMoney(c/100,e.cu),rows=[[S.p[0].n,e.p[0]],[S.p[1].n,e.p[1]],["Not set",e.none]].filter(r=>r[1]!==0);
 return`${g.length>1?`<p class="pdh">${e.cu||"No currency"}</p>`:""}${rows.map(r=>`<p class="pdr"><span>${esc(r[0])}</span><b>${f(r[1])}</b></p>`).join("")}`}).join("")}</div>`}
+/* the names tip: its own key, never in trip data. A broken value reads as not dismissed. */
+const UIK="mitm.ui";
+function tipGone(){try{const u=JSON.parse(localStorage.getItem(UIK));return!!(u&&typeof u==="object"&&u.tip===1)}catch(e){return false}}
+function dismissTip(){try{localStorage.setItem(UIK,JSON.stringify({tip:1}))}catch(e){}drawSide();const n=$("scroll").querySelector("[data-p=\"0\"]");if(n&&n.focus)n.focus()}/* the tip goes and focus moves to the first name */
+const namesDefault=()=>{const d=sample().p;return S.p.every((p,i)=>p.n===d[i].n)};
 function drawSide(){const D=derived(),L=S.l.map((l,k)=>({l,k})).sort((a,b)=>D.w.get(a.l)[0]-D.w.get(b.l)[0]),[a,b]=D.full||[0,0],act=active().split(",");
 let h=`<input class="ttl" id="ttl" value="${esc(S.title)}" aria-label="Trip name" maxlength="60"><div class="meta">${S.l.length?fmtD(a+1)+" to "+fmtD(b-1):"No flights yet"}</div>${cdHtml()}
-<div class="pp">${S.p.map((p,i)=>`<div class="pn"><button class="pe" data-pe="${i}" style="background:${esc(p.c)}" aria-label="Choose emoji for ${esc(p.n)}">${esc(p.e)}</button><input data-p="${i}" value="${esc(p.n)}" maxlength="1000" aria-label="Traveler ${i+1} name"><button class="sw" data-sw="${i}" style="background:${esc(p.c)}" aria-label="Choose color for ${esc(p.n)}"></button></div>`).join("")}<span class="pn tog"><button class="sw" data-sw="t" style="background:${esc(S.tc)}" aria-label="Choose together color"></button>Together color</span></div>
+<div class="pp">${S.p.map((p,i)=>`<div class="pn"><button class="pe" data-pe="${i}" style="background:${esc(p.c)}" aria-label="Choose emoji for ${esc(p.n)}">${esc(p.e)}</button><input data-p="${i}" value="${esc(p.n)}" maxlength="1000" aria-label="Traveler ${i+1} name"><button class="sw" data-sw="${i}" style="background:${esc(p.c)}" aria-label="Choose color for ${esc(p.n)}"></button></div>`).join("")}<span class="pn tog"><button class="sw" data-sw="t" style="background:${esc(S.tc)}" aria-label="Choose together color"></button>Together color</span></div>${!RO&&S.l.length&&namesDefault()&&!tipGone()?`<p class="hint tip" id="nmtip">Tip: tap a name to change it.<button class="tx" data-tipx="1" aria-label="Dismiss tip">×</button></p>`:""}
 ${homeRows()}<div class="kp${FH?" k2":""}"><div><b>${TOG}</b><span>days together</span></div><div><b>${S.l.length}</b><span>flights</span></div>${FH?"":fareTile()}</div>${FH?"":paySumHtml()}<h3>Itinerary</h3>`;
 h+=L.map(({l,k})=>{const sel=SEL&&SEL.t==="l"&&SEL.k===k;return gaps(k)+`<div class="row${act.includes(String(k))?" on":""}${sel?" sel":""}" data-k="${k}" tabindex="0" role="button">
 <div class="r1"><span class="num" style="background:${col(l.w)};color:${ink(l)}">${legNo(l)}</span><span>${esc(l.al)} ${esc(l.fn)}</span>${whoDots(l.w)}${FH?"":`<em>${fmtMoney(l.px,l.cu)}</em>`}</div>
@@ -456,15 +467,17 @@ const keep=e=>{if(e.target.closest&&e.target.closest(".lb,.miss"))e.preventDefau
 $(id).addEventListener("mousedown",keep);$(id).addEventListener("pointerdown",keep)}
 const dbad=d=>!!d&&!dte(d),DMSG="Use a date between 1900 and 2200.",BADMSG="That date isn't complete or doesn't exist.";
 function ok(){const l=ED.l;return pc(l.f)&&pc(l.t)&&pc(l.f)!==pc(l.t)&&dte(l.d)&&l.dt&&l.at}
-function openSheet(k){if(k<0&&S.l.length>=MAXL){toast("A trip can hold up to "+MAXL+" flights.");return}OPENER=document.activeElement||null;const sd=derived().sorted,p=sd[sd.length-1];ED={k,txt:"",l:k>=0?{...S.l[k]}:{w:2,f:p?p.t:"Atlanta",t:"",d:p?p.a:"",dt:"",at:"",al:"",fn:"",fare:"",px:"",bk:"",note:"",u:"",...(lastCurrency(S.l)?{cu:lastCurrency(S.l)}:{})}};/* a new flight starts with the currency of the latest flight that has one; an existing flight keeps what it has */renderSheet();$("sheet").hidden=false;syncInert();setTimeout(()=>{const f=$("sheet").querySelector("textarea,[data-w]");if(f)f.focus()},0)}
+/* a new flight with no flight before it starts From the home city of the person it is for (the first person for both), else empty */
+const defFrom=w=>homeOf(w===1?1:0)||""
+function openSheet(k){if(k<0&&S.l.length>=MAXL){toast("A trip can hold up to "+MAXL+" flights.");return}OPENER=document.activeElement||null;const sd=derived().sorted,p=sd[sd.length-1];ED={k,txt:"",l:k>=0?{...S.l[k]}:{w:2,f:p?p.t:defFrom(2),t:"",d:p?p.a:"",dt:"",at:"",al:"",fn:"",fare:"",px:"",bk:"",note:"",u:"",...(lastCurrency(S.l)?{cu:lastCurrency(S.l)}:{})}};/* a new flight starts with the currency of the latest flight that has one; an existing flight keeps what it has */renderSheet();$("sheet").hidden=false;syncInert();setTimeout(()=>{const f=$("sheet").querySelector("textarea,[data-w]");if(f)f.focus()},0)}
 let OPENER=null;
 /* inert: what is behind an open sheet or the home screen, and the closed Flights panel on a phone, cannot be reached by Tab. It is worked out from the page's own
    state every time (sheet hidden, home screen hidden, panel open, phone width), so it is called after each of those changes and can never be left on. The toast, the emoji picker and the other-tab message are never inert. */
 function syncInert(){const sh=!$("sheet").hidden,ho=!$("screen").hidden,sd=$("side"),ph=matchMedia("(max-width:820px)").matches&&!sd.classList.contains("open");
-for(const id of["map","stat","chip","mc","showside","fcall","dock","shb"])$(id).inert=sh||ho;
+for(const id of["map","stat","chip","mc","showside","fcall","dock","shb","first"])$(id).inert=sh||ho;
 sd.inert=sh||ho||ph;$("screen").inert=sh;
 if(sd.inert&&!sh&&!ho&&document.activeElement&&sd.contains(document.activeElement))$("showside").focus()}/* the panel closed with focus inside it: focus goes to the button that opens it */
-function closeSheet(nofocus){$("sheet").hidden=true;syncInert();ED=null;SHARING=false;BKUP=false;RSP=null;const m=$("shman");if(m)m.value="";const o=OPENER;OPENER=null;if(nofocus===true)return;setTimeout(()=>{const b=o&&o.isConnected?o:$("addfl");if(b&&b.focus)b.focus()},0)}/* focus goes back to what opened the sheet, or to Add flight */
+function closeSheet(nofocus){$("sheet").hidden=true;syncInert();ED=null;SHARING=false;BKUP=false;RSP=null;const m=$("shman");if(m)m.value="";const o=OPENER;OPENER=null;if(nofocus===true)return;setTimeout(()=>{const b=o&&o.isConnected&&!o.hidden?o:$("addfl");if(b&&b.focus)b.focus()},0)}/* focus goes back to what opened the sheet, or to Add flight */
 /* an airport box with its results list. f names it ("f", "t", or "p3f" for the From of preview row 3); key is the airport it shows; sfx tells a screen reader which flight it is for */
 /* "Missing your airport?": a plain link to a new GitHub issue, from the one constant in core.js. It sits next to the list (not in it), so arrow keys and Enter never reach it. With an id it is the note under a picker, shown only while a search finds nothing. */
 const missInner=()=>`<a href="${MISSING_AIRPORT_URL}" target="_blank" rel="noopener noreferrer">Missing your airport? Ask for it on GitHub<span class="sr"> (opens a new tab)</span></a><span class="mn">Needs a free GitHub account. Your request will be public.</span>`,
@@ -533,7 +546,7 @@ else if(a==="del"){S.l.splice(ED.k,1);SEL=null;closeSheet();commit("Flight delet
 else if(b.id==="imp")pvStart();else if(a==="pvadd")pvAdd();else if(a==="pvback")pvBack();else if(b.dataset.pvedit!==undefined)pvEditToggle(+b.dataset.pvedit)};
 $("sheet").onchange=e=>{const t=e.target;if(t&&t.id==="shdet"&&SHARING){updateShare(t.checked);return}if(t&&t.dataset&&t.dataset.pvk!==undefined&&ED&&ED.pv)pvTick(+t.dataset.pvk,t.checked)};
 document.addEventListener("keydown",e=>{if(e.key==="Escape"){if(!$("emo").hidden)$("emo").hidden=true;else if(!$("sheet").hidden)closeSheet()}});
-$("scroll").oninput=e=>{const t=e.target;if(t.dataset&&t.dataset.ap){cbIn(t.dataset.ap,t.value);return}if(t.id==="ttl"){S.title=t.value}else if(t.dataset.p!==undefined){S.p[+t.dataset.p].n=t.value;$("stat").innerHTML=status()}else if(t.dataset.e!==undefined){if(t.dataset.f==="n"){const v=S.ev[+t.dataset.e];if(v){v.n=t.value;save();drawStrip()}return}/* a name is stored as typed; only the strip shows it, so the panel is left alone */
+$("scroll").oninput=e=>{const t=e.target;if(t.dataset&&t.dataset.ap){cbIn(t.dataset.ap,t.value);return}if(t.id==="ttl"){S.title=t.value}else if(t.dataset.p!==undefined){S.p[+t.dataset.p].n=t.value;$("stat").innerHTML=status();if(!namesDefault()){const tp=$("scroll").querySelector("#nmtip");if(tp&&tp.remove)tp.remove()}}else if(t.dataset.e!==undefined){if(t.dataset.f==="n"){const v=S.ev[+t.dataset.e];if(v){v.n=t.value;save();drawStrip()}return}/* a name is stored as typed; only the strip shows it, so the panel is left alone */
 /* while typing, only a complete valid date is stored; anything else waits for focusout */if(!dte(t.value))return;S.ev[+t.dataset.e][t.dataset.f]=t.value;save();evChanged();return}save()};
 $("scroll").addEventListener("focusout",e=>{const t=e.target;if(t.dataset&&t.dataset.ap){if(!RO&&!(e.relatedTarget&&e.relatedTarget.closest&&e.relatedTarget.closest(".lb,.miss")))cbBlur(t.dataset.ap);return}const v=t.dataset&&S.ev[+t.dataset.e];if(!v||t.dataset.e===undefined||t.dataset.f==="n")return;const f=t.dataset.f;
 /* a half-typed or impossible date reads as "" with badInput: keep the stored date. Only a truly empty field clears. */
@@ -541,12 +554,12 @@ if(t.validity&&t.validity.badInput){toast(BADMSG);t.value="";t.value=v[f]}
 else if(t.value===""){if(v[f]!==""){v[f]="";save();/* redraw after the click that may have caused this focusout, or it is lost */setTimeout(evChanged,700)}}
 else if(!dte(t.value)){toast(DMSG);t.value=v[f]}});
 $("scroll").onchange=e=>{const t=e.target;if(t.dataset.p!==undefined){drawStrip();drawSide()}};
-$("scroll").onclick=e=>{const t=e.target,o=t.closest&&t.closest("[data-opt]");if(o&&o.dataset&&o.dataset.opt!==undefined){const q=(CB[o.dataset.opt]||{r:[]}).r[+o.dataset.i];if(q&&!RO)cbPick(o.dataset.opt,q.code);return}const eb=t.closest("[data-emo]");if(eb){if(!RO)openEmo(+eb.dataset.emo,eb);return}const pe=t.closest("[data-pe]");if(pe){if(!RO)openPick("pe",+pe.dataset.pe,pe);return}const sw=t.closest("[data-sw]");if(sw){const tg=sw.dataset.sw==="t";if(!RO)openPick(tg?"tc":"pc",tg?0:+sw.dataset.sw,sw);return}if(t.id==="ics"){downloadCalendar();const cb=$("ics");if(cb&&cb.focus)cb.focus();return}if(t.id==="addev"){if(S.ev.length>=MAXE){toast("A trip can hold up to "+MAXE+" events.");return}const n=iso(Math.floor(T));S.ev.push({n:"",d:n,e:n,m:"📌"});save();evChanged();drawSide();const eb=$("scroll").querySelector(`[data-emo="${S.ev.length-1}"]`);if(eb){if(eb.scrollIntoView)eb.scrollIntoView({block:"nearest"});openEmo(S.ev.length-1,eb)}return}
+$("scroll").onclick=e=>{const t=e.target;if(t.closest&&t.closest("[data-tipx]")){dismissTip();return}const o=t.closest&&t.closest("[data-opt]");if(o&&o.dataset&&o.dataset.opt!==undefined){const q=(CB[o.dataset.opt]||{r:[]}).r[+o.dataset.i];if(q&&!RO)cbPick(o.dataset.opt,q.code);return}const eb=t.closest("[data-emo]");if(eb){if(!RO)openEmo(+eb.dataset.emo,eb);return}const pe=t.closest("[data-pe]");if(pe){if(!RO)openPick("pe",+pe.dataset.pe,pe);return}const sw=t.closest("[data-sw]");if(sw){const tg=sw.dataset.sw==="t";if(!RO)openPick(tg?"tc":"pc",tg?0:+sw.dataset.sw,sw);return}if(t.id==="ics"){downloadCalendar();const cb=$("ics");if(cb&&cb.focus)cb.focus();return}if(t.id==="addev"){if(S.ev.length>=MAXE){toast("A trip can hold up to "+MAXE+" events.");return}const n=iso(Math.floor(T));S.ev.push({n:"",d:n,e:n,m:"📌"});save();evChanged();drawSide();const eb=$("scroll").querySelector(`[data-emo="${S.ev.length-1}"]`);if(eb){if(eb.scrollIntoView)eb.scrollIntoView({block:"nearest"});openEmo(S.ev.length-1,eb)}return}
 if(t.dataset.x!==undefined){S.ev.splice(+t.dataset.x,1);save();evChanged();drawSide();return}
 if(t.dataset.act==="edit"){openSheet(+t.dataset.k);return}
 const r=t.closest(".row");if(r&&!t.closest("a")){const k=+r.dataset.k;if(SEL&&SEL.t==="l"&&SEL.k===k)select(null);else{T=win(S.l[k])[0]-.02;sync(false);select({t:"l",k})}}};
 $("scroll").onkeydown=e=>{if(e.target.dataset&&e.target.dataset.ap){cbKey(e.target.dataset.ap,e);return}if((e.key==="Enter"||e.key===" ")&&e.target.classList.contains("row")){e.preventDefault();e.target.click()}};
-$("addfl").onclick=()=>openSheet(-1);
+$("addfl").onclick=()=>openSheet(-1);$("first").onclick=()=>openSheet(-1);
 $("share").onclick=()=>openShare();
 $("showside").onclick=()=>{const o=$("side").classList.toggle("open");$("showside").textContent=o?"Close":"Flights";syncInert()};addEventListener("resize",syncInert);addEventListener("orientationchange",syncInert);{const q=matchMedia("(max-width:820px)");if(q.addEventListener)q.addEventListener("change",syncInert)}
 $("strip").onclick=e=>{const eb=e.target.closest(".evb");if(eb){T=+eb.dataset.n+.5;sync(false);return}const c=e.target.closest(".dc");if(!c)return;const n=+c.dataset.n,k=S.l.findIndex(l=>Math.floor(win(l)[0])===n);T=n+.5;sync(false);if(k>=0)select({t:"l",k})};
@@ -574,7 +587,7 @@ function selDay(){const s=$("strip"),n=Math.floor(T),c=s.querySelector(`.dc[data
 const o=s.querySelector(".dc.sel");if(o)o.classList.remove("sel");c.classList.add("sel");s.scrollLeft=c.offsetLeft-s.clientWidth/2+c.offsetWidth/2;return true}
 const rowsOn=ac=>{const on=ac.split(",");document.querySelectorAll("#scroll .row[data-k]").forEach(r=>r.classList.toggle("on",on.includes(r.dataset.k)))};/* the same lit rows drawSide would make, without rebuilding the panel */
 function sync(full=true){const[a,b]=range(),s=$("scrub"),sp=span();T=Math.min(Math.max(T,sp.a2),sp.b2);if(full){s.min=a;s.max=b;s.step=.01}s.value=T;thumb();
-$("now").textContent=fmtT(T);$("stat").innerHTML=status();drawMap(full);
+$("now").textContent=fmtT(T);$("stat").innerHTML=status();$("first").hidden=RO||S.l.length>0;drawMap(full);
 const ac=active(),k=Math.floor(T)+"|"+ac;if(full||k!==sync.k){const pd=sync.d,pa=sync.a;sync.k=k;sync.d=Math.floor(T);sync.a=ac;
 /* only what changed is redrawn while playing: the strip when the day changes; the panel when the planes in the air change, and then only its lit rows (a trip with hundreds of flights took about 90ms to redraw the whole panel) */
 if(full||pd!==sync.d&&!selDay())drawStrip();if(full||pa===undefined)drawSide();else if(pa!==ac)rowsOn(ac);showChip()}
@@ -638,7 +651,7 @@ function openShared(h){const r=openHash("#t="+h);if(!r.ok)throw new Error(r.mess
 function showShared(trip,hidden){if(CONF){if(!confirm(LEAVE))return false;clearConflict()}else{flush();if(CONF)return false;clearConflict()}/* false: stayed on the open trip */S=trip;norm();RO=true;FH=!!hidden;CUR=null;
 const who=`<b class="shn">${esc(S.title)}</b><span class="shs">Shared with you. View only.</span>`,acts=a=>`<div class="sha"><button class="p" id="cpy${a}">Save a copy</button><button id="own${a}">Plan your own trip</button></div>`;
 enterTrip(`<div class="shw">${who}${acts("")}</div>`);$("shb").innerHTML=who+acts("2");
-const cp=()=>{const r=addToStore(newTrip(clean(S)));if(!r.ok){toast(r.message);return}history.replaceState(null,"",location.pathname);openTrip(r.id)},own=()=>{showHome();try{history.replaceState(null,"",location.pathname)}catch(e){}};/* Plan your own trip: home, address reset, the shared trip is not saved */
+const cp=()=>{const r=addToStore(newTrip(clean(S)));if(!r.ok){toast(r.message);return}history.replaceState(null,"",location.pathname);openTrip(r.id)},own=()=>{showHome();try{history.replaceState(null,"",location.pathname)}catch(e){}const n=$("nt");if(n&&n.focus)n.focus()};/* Plan your own trip: home, address reset, the shared trip is not saved */
 for(const a of["","2"]){$("cpy"+a).onclick=cp;$("own"+a).onclick=own}
 placeShb()}
 function placeShb(){const b=$("shb"),f=()=>b.style.setProperty("--dh",$("dock").offsetHeight+"px");f();if(!placeShb.o){placeShb.o=1;addEventListener("resize",f);if(typeof ResizeObserver==="function")new ResizeObserver(f).observe($("dock"))}}/* the banner sits above the dock, whatever height the dock has */

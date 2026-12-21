@@ -229,7 +229,7 @@ function assertFresh(app, label) {
   assert.deepEqual(app.run(SNAP), fresh.run(SNAP), label + ": derived values are stale");
   assert.equal(app.el("strip"), fresh.el("strip"), label + ": strip is stale");
   // T2: the home rows differ on purpose between an editable and a view-only panel (fresh is view-only); home.test.js covers them
-  const noHome = (h) => h.replace(/<div class="hm">[\s\S]*?(?=<div class="kp">)/, "");
+  const noHome = (h) => h.replace(/<div class="hm">[\s\S]*?(?=<div class="kp">)/, "").replace(/<p class="hint tip"[^]*?<\/p>/, ""); // the names tip is editable-panel only
   assert.equal(noHome(app.el("scroll")), noHome(fresh.el("scroll")), label + ": itinerary is stale");
   assert.equal(app.el("mid"), fresh.el("mid"), label + ": map is stale");
 }

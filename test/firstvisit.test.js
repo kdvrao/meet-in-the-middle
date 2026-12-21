@@ -113,5 +113,68 @@ test("the banner CSS: phone only, 2-line title that cannot widen the page, 44px 
   assert.match(page, /body\.ro #shb:not\(\[hidden\]\)\{display:/);
   assert.match(page, /body:has\(\.side\.open\) #shb\{display:none/);
   assert.match(page, /#shb button\{[^}]*min-height:44px/);
-  assert.match(page, /for\(const id of\["map","stat","chip","mc","showside","fcall","dock","shb"\]\)/);
+  assert.match(page, /for\(const id of\["map","stat","chip","mc","showside","fcall","dock","shb","first"\]\)/);
+});
+
+// R3-T3: empty trip button, default From, names tip, New trip on one line.
+const fl = { w: 2, f: "Seattle", t: "Boston", d: "2030-05-01", dt: "09:00", at: "17:00", al: "", fn: "", fare: "", px: "", bk: "", note: "", u: "", cu: "" };
+const opened = (data, ui) => { const st = { "mitm.trips": JSON.stringify([{ id: 1, title: data.title, data, updated: 1 }]) }; if (ui) st["mitm.ui"] = ui; const app = load({ storage: st }); app.exec(`openTrip(1)`); return app; };
+
+test("the empty trip has a big 'Add your first flight' button that shows only with no flights and not view-only", () => {
+  const app = opened({ ...t1, l: [] });
+  assert.equal(app.run(`$("first").hidden`), false);
+  assert.ok(page.includes('id="first"') && page.includes("Add your first flight"));
+  app.exec(`S.l.push(${JSON.stringify(fl)});sync(true)`);
+  assert.equal(app.run(`$("first").hidden`), true);
+  app.exec(`S.l.length=0;sync(true)`);
+  assert.equal(app.run(`$("first").hidden`), false);
+  const v = load(); v.exec(`showShared(clean(${JSON.stringify({ ...t1, l: [] })}),false)`);
+  assert.equal(v.run(`$("first").hidden`), true);
+});
+
+test("the first-flight button opens the Add flight sheet like the panel button, is inert with the map, and its CSS is 44px and clear of the pill", () => {
+  const app = opened({ ...t1, l: [] });
+  app.fire("first", "click", {});
+  assert.equal(app.run(`$("sheet").hidden`), false);
+  assert.equal(app.run(`ED.k`), -1);
+  assert.ok(/for\(const id of\[[^\]]*"first"/.test(page));
+  const css = /#first\{[^}]*\}/.exec(page);
+  assert.ok(css && /min-height:\s*(4[4-9]|[5-9]\d)px/.test(css[0]), "44px or taller");
+  assert.ok(/body:not\(\.trip\)[^{]*#first/.test(page) && /\.ro #first/.test(page));
+});
+
+test("a new flight starts From empty, or the home city of the person it is for", () => {
+  const none = opened({ ...t1, p: [{ ...t1.p[0], h: "" }, t1.p[1]], l: [] });
+  none.exec(`openSheet(-1)`); assert.equal(none.run(`ED.l.f`), "");
+  assert.equal(none.run(`ok()`), false);
+  assert.ok(none.el("sheet").includes('data-ap="f"'));
+  const app = opened({ ...t1, l: [] });
+  app.exec(`openSheet(-1)`); assert.equal(app.run(`ED.l.f`), app.run(`homeOf(0)`)); assert.ok(app.run(`ED.l.f`));
+  app.exec(`closeSheet();ED={};`);
+  const two = opened({ ...t1, p: [{ ...t1.p[0], h: "" }, { ...t1.p[1], h: "Boston" }], l: [] });
+  two.exec(`openSheet(-1)`); assert.equal(two.run(`ED.l.f`), "", "both: first person's home only");
+  two.exec(`closeSheet();S.l.push(${JSON.stringify(fl)});openSheet(-1)`);
+  assert.equal(two.run(`ED.l.f`), "Boston", "a later flight starts from the previous destination");
+  assert.ok(!page.includes('"Atlanta"') || !/f:p\?p\.t:"Atlanta"/.test(page));
+});
+
+test("the names tip shows with default names and a flight, is dismissed for good on this device, and a bad value breaks nothing", () => {
+  const dflt = { ...t1, p: [{ ...t1.p[0], n: "You" }, { ...t1.p[1], n: "Partner" }], l: [fl] };
+  const tip = "Tip: tap a name to change it.";
+  assert.ok(opened(dflt).el("scroll").includes(tip));
+  assert.ok(!opened({ ...dflt, l: [] }).el("scroll").includes(tip), "no flights");
+  assert.ok(!opened({ ...dflt, p: [{ ...dflt.p[0], n: "Sam" }, dflt.p[1]] }).el("scroll").includes(tip), "renamed");
+  const v = load(); v.exec(`showShared(clean(${JSON.stringify(dflt)}),false)`);
+  assert.ok(!v.el("scroll").includes(tip), "view only");
+  for (const bad of ["{oops", "null", "5"]) assert.ok(opened(dflt, bad).el("scroll").includes(tip), bad);
+  const app = opened(dflt);
+  app.exec(`dismissTip()`);
+  assert.ok(!app.el("scroll").includes(tip));
+  assert.equal(JSON.parse(app.storage.get("mitm.ui")).tip, 1);
+  assert.ok(!opened(dflt, app.storage.get("mitm.ui")).el("scroll").includes(tip));
+  assert.ok(!app.storage.get("mitm.trips").includes("mitm.ui") && !app.storage.get("mitm.trips").includes('"tip"'));
+});
+
+test("'New trip' stays on one line on the home screen", () => {
+  assert.ok(/\.act2 button\{[^}]*white-space:\s*nowrap/.test(page));
 });
